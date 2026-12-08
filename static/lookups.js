@@ -8,7 +8,7 @@
   const list = document.createElement('div');
   list.id = 'claim-suggestions-list';
   list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', 'ข้อมูลที่เคยบันทึก');
+  list.setAttribute('aria-label', 'ข้อมูลแนะนำ');
   const status = document.createElement('div');
   status.className = 'lookup-status';
   status.setAttribute('role', 'status');
@@ -42,19 +42,23 @@
     popup.style.bottom = useAbove ? `${window.innerHeight - rect.top + 4}px` : 'auto';
   }
 
-  function choose(index) {
-    const result = results[index];
-    if (!result || !active) return;
-    const group = active.dataset.lookupGroup;
-    const scope = active.closest('.item-row') || form;
+  function fill(source, values, keepCode = false) {
+    const group = source.dataset.lookupGroup;
+    const scope = source.closest('.item-row') || form;
     scope.querySelectorAll('[data-lookup-group]').forEach(input => {
-      if (input.dataset.lookupGroup !== group) return;
+      if (input.dataset.lookupGroup !== group || (keepCode && input === source)) return;
       const key = input.dataset.lookupField;
-      if (Object.hasOwn(result.values, key)) {
-        input.value = result.values[key];
+      if (Object.hasOwn(values, key)) {
+        input.value = values[key];
         input.dispatchEvent(new Event('change', { bubbles: true }));
       }
     });
+  }
+
+  function choose(index) {
+    const result = results[index];
+    if (!result || !active) return;
+    fill(active, result.values);
     close();
     active.focus({ preventScroll: true });
   }
@@ -91,25 +95,48 @@
     position();
   }
 
+  function wmosSearch(input) {
+    const row = input.closest('.item-row');
+    const field = input.dataset.lookupField;
+    if (!row || !form.dataset.wmosUrl || !['shipment_no', 'po_no', 'item_code'].includes(field)) return null;
+    const branch = form.elements.branch.value.trim();
+    const shipment = row.querySelector('[name$="-shipment_no"]').value.trim();
+    const po = row.querySelector('[name$="-po_no"]').value.trim();
+    if (field === 'item_code' && !shipment && !po) return null;
+    const stage = { shipment_no: 'shipment', po_no: 'pot', item_code: 'item' }[field];
+    const hint = !branch ? 'กรอกรหัสสาขาในหมวด 02 ก่อน'
+      : stage !== 'shipment' && !shipment ? 'เลือก Shipment ID ก่อน'
+      : stage === 'item' && !po ? 'เลือก POT No. ก่อน' : '';
+    return { stage, branch, shipment, po, hint };
+  }
+
   function search(input) {
     close();
     active = input;
     results = [];
     const query = input.value.trim();
-    if (query.length < 2) return;
+    const wmos = wmosSearch(input);
+    if (wmos?.hint) {
+      show(wmos.hint);
+      return;
+    }
+    if (!wmos && query.length < 2) return;
     const requestVersion = version;
     timer = setTimeout(async () => {
       controller = new AbortController();
-      const url = new URL(form.dataset.suggestionsUrl, window.location.origin);
-      url.search = new URLSearchParams({ group: input.dataset.lookupGroup, field: input.dataset.lookupField, q: query });
-      show('กำลังค้นหาข้อมูลที่เคยบันทึก…');
+      const url = new URL(wmos ? form.dataset.wmosUrl : form.dataset.suggestionsUrl, window.location.origin);
+      url.search = new URLSearchParams(wmos
+        ? { stage: wmos.stage, branch: wmos.branch, shipment: wmos.shipment, po: wmos.po, q: query }
+        : { group: input.dataset.lookupGroup, field: input.dataset.lookupField, q: query });
+      show('กำลังค้นหาข้อมูล…');
       try {
         const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
         if (!response.ok) throw new Error('Lookup failed');
         const data = await response.json();
         if (version !== requestVersion || active !== input || input.value.trim() !== query) return;
         results = data.results;
-        show(results.length ? 'เลือกเพื่อเติมข้อมูลที่สัมพันธ์กัน · ↑ ↓ และ Enter หรือคลิก' : 'ไม่พบข้อมูลเดิม กรอกข้อมูลใหม่ได้ตามปกติ');
+        show(results.length ? 'เลือกเพื่อเติมข้อมูลที่สัมพันธ์กัน · ↑ ↓ และ Enter หรือคลิก'
+          : wmos ? 'ไม่พบรายการใน WMoS ตามข้อมูลที่เลือก' : 'ไม่พบข้อมูลแนะนำ กรอกข้อมูลเองได้');
       } catch (error) {
         if (error.name !== 'AbortError' && version === requestVersion) show('ค้นหาไม่สำเร็จ สามารถกรอกข้อมูลเองได้');
       }
@@ -117,16 +144,46 @@
   }
 
   form.addEventListener('input', event => {
+    if (event.target === form.elements.branch) form.elements.branch_name.value = '';
     if (event.target.matches('[data-lookup-group]') && !event.isComposing) search(event.target);
   });
   form.addEventListener('compositionend', event => {
     if (event.target.matches('[data-lookup-group]')) search(event.target);
   });
+  form.addEventListener('change', async event => {
+    const input = event.target;
+    const { lookupGroup: group, lookupField: field } = input.dataset;
+    if (!event.isTrusted || !['branch', 'item_code'].includes(field) || wmosSearch(input)) return;
+    const query = input.value.trim();
+    if (!query) return;
+    const scope = input.closest('.item-row') || form;
+    const related = [...scope.querySelectorAll(`[data-lookup-group="${group}"]`)]
+      .filter(field => field !== input);
+    const initial = related.map(field => field.value);
+    const url = new URL(form.dataset.suggestionsUrl, window.location.origin);
+    url.search = new URLSearchParams({ group, field, q: query, exact: '1' });
+    try {
+      const response = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!response.ok) return;
+      const { results } = await response.json();
+      if (results.length === 1 && input.value.trim() === query &&
+          related.every((field, index) => field.value === initial[index])) {
+        fill(input, results[0].values, true);
+      }
+    } catch {
+      // The user can still enter fields manually when the lookup is unavailable.
+    }
+  });
   form.addEventListener('focusin', event => {
-    if (event.target !== active) close();
+    if (event.target === active && !popup.hidden) return;
+    if (wmosSearch(event.target) && !event.target.readOnly) search(event.target);
+    else close();
+  });
+  form.addEventListener('click', event => {
+    if (popup.hidden && wmosSearch(event.target)) search(event.target);
   });
   form.addEventListener('keydown', event => {
-    if (!event.target.matches('[data-lookup-group]')) return;
+    if (!event.target.matches('[data-lookup-group]:not([readonly])')) return;
     if (event.key === 'Escape' || event.key === 'Tab') { close(); return; }
     if (popup.hidden) {
       if (event.key === 'ArrowDown') { event.preventDefault(); search(event.target); }

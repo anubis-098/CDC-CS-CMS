@@ -38,11 +38,11 @@ class FullCsvExportTests(TestCase):
 
     def test_all_items_and_complete_header_values_export(self):
         for index in range(2):
-            ClaimItem.objects.create(claim=self.claim, status='review', load_no='LD-01', item_code=f'SKU-{index}', item_name='สินค้า', supplier='Supplier', shipment_no='SHP-01', po_no='PO-01', load=Decimal('1.125'), st_claim=Decimal('2.250'), remark='=SUM(1,2)')
+            ClaimItem.objects.create(claim=self.claim, status='review', load_no='LD-01', item_code=f'SKU-{index}', item_name='สินค้า', supplier='Supplier', shipment_no='SHP-01', po_no='PO-01', load=Decimal('4.000'), wmos_shipped_mu=Decimal('1.125'), st_claim=Decimal('2.250'), remark='=SUM(1,2)')
         rows = self.export_rows()
         self.assertEqual(len(rows), 2)
         for index, row in enumerate(rows):
-            self.assertEqual(len(row), 40)
+            self.assertEqual(len(row), len(CLAIM_COLUMNS) + 1 + len(ITEM_COLUMNS))
             self.assertEqual(row['เลขที่เอกสาร'], 'CSV-001')
             self.assertEqual(row['ชื่อสาขา'], 'บางนา')
             self.assertEqual(row['ตำแหน่งผู้แจ้ง'], 'เจ้าหน้าที่')

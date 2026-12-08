@@ -1,0 +1,10 @@
+<dialog id="document-number-dialog" class="document-number-dialog" aria-labelledby="document-number-title"{% if reservation_conflict %} data-busy="true"{% endif %}>
+  <form method="dialog">
+    <h2 id="document-number-title"></h2>
+    <p id="document-number-message"></p>
+    <div class="document-number-actions">
+      <a id="open-existing-document" class="button primary" hidden>เปิดเอกสารเดิม</a>
+      <button class="button" autofocus>ปิด</button>
+    </div>
+  </form>
+</dialog>

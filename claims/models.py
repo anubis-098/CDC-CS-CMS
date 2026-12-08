@@ -6,8 +6,12 @@ from django.db import models
 from django.utils import timezone
 
 
+def claim_number_prefix():
+    return f'CLM-{timezone.localdate():%Y%m}-D'
+
+
 def claim_number():
-    return f'CLM-{timezone.localdate():%Y%m%d}-{uuid.uuid4().hex[:12].upper()}'
+    return f'CLM-{timezone.localdate():%d%m%Y}-{uuid.uuid4().hex[:12].upper()}'
 
 
 class Claim(models.Model):
@@ -58,8 +62,14 @@ class ClaimItem(models.Model):
     supplier = models.CharField('Supplier', max_length=150, blank=True)
     shipment_no = models.CharField('Shipment No.', max_length=60, blank=True)
     po_no = models.CharField('PO No.', max_length=60, blank=True)
-    load = models.DecimalField('Load', max_digits=14, decimal_places=3, validators=[MinValueValidator(Decimal('0'))])
+    load = models.DecimalField('Load', max_digits=14, decimal_places=3, null=True, blank=True, validators=[MinValueValidator(Decimal('0'))])
     st_claim = models.DecimalField('ST claim', max_digits=14, decimal_places=3, validators=[MinValueValidator(Decimal('0'))])
+    wmos_last_updated = models.DateTimeField('Last Updated', null=True, blank=True)
+    wmos_ops_type = models.CharField('OPS TYPE', max_length=30, blank=True)
+    wmos_shipped_mu = models.DecimalField('Shipped QTY (MU)', max_digits=14, decimal_places=3, null=True, blank=True, validators=[MinValueValidator(Decimal('0'))])
+    wmos_shipped_cs = models.DecimalField('Shipped QTY (CS)', max_digits=14, decimal_places=3, null=True, blank=True, validators=[MinValueValidator(Decimal('0'))])
+    wmos_details = models.JSONField(blank=True, default=dict)
+    reason = models.CharField('Reason', max_length=500, blank=True)
     remark = models.CharField('หมายเหตุ', max_length=500, blank=True)
 
     class Meta:
@@ -67,4 +77,61 @@ class ClaimItem(models.Model):
 
     @property
     def diff(self):
-        return self.load - self.st_claim
+        if self.wmos_shipped_mu is None:
+            return None
+        return self.wmos_shipped_mu - self.st_claim
+
+
+class StoreMaster(models.Model):
+    number = models.CharField(max_length=30, unique=True)
+    code = models.CharField(max_length=30, unique=True)
+    name = models.CharField(max_length=150)
+    thai_name = models.CharField(max_length=150, blank=True)
+
+
+class ProductMaster(models.Model):
+    code = models.CharField(max_length=60, unique=True)
+    name = models.CharField(max_length=200)
+    supplier = models.CharField(max_length=150, blank=True)
+    category = models.CharField(max_length=100, blank=True, db_index=True)
+
+
+class MasterImport(models.Model):
+    filename = models.CharField(max_length=255)
+    uploaded_at = models.DateTimeField(auto_now=True)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    store_count = models.PositiveIntegerField()
+    product_count = models.PositiveIntegerField()
+
+
+
+class DocumentReservation(models.Model):
+    number = models.CharField(max_length=40, primary_key=True)
+    owner = models.CharField(max_length=64)
+    expires_at = models.DateTimeField(db_index=True)
+
+
+
+class WmosReportRow(models.Model):
+    shipment = models.CharField(max_length=60)
+    po = models.CharField(max_length=60)
+    store = models.CharField(max_length=30)
+    item = models.CharField(max_length=60)
+    updated = models.DateTimeField(null=True)
+    ops_type = models.CharField(max_length=30, blank=True)
+    shipped_mu = models.DecimalField(max_digits=14, decimal_places=3, null=True)
+    shipped_cs = models.DecimalField(max_digits=14, decimal_places=3, null=True)
+    details = models.JSONField()
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['store', 'item', 'po'], name='wmos_store_item_po'),
+            models.Index(fields=['shipment', 'item'], name='wmos_shipment_item'),
+        ]
+
+
+class WmosImport(models.Model):
+    filename = models.CharField(max_length=255)
+    uploaded_at = models.DateTimeField(auto_now=True)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    row_count = models.PositiveIntegerField(default=0)

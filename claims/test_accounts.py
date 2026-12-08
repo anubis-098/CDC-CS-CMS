@@ -77,3 +77,21 @@ class AccountManagementTests(TestCase):
         self.client.force_login(self.admin)
         for name, args in [('account_list', []), ('account_new', []), ('account_edit', [self.member.pk])]:
             self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 200)
+
+    def test_supervisor_has_administrator_access_without_system_menu(self):
+        self.client.force_login(self.admin)
+        admin_url = reverse('admin:index')
+        menu_link = f'href="{admin_url}"'
+        self.assertContains(self.client.get(reverse('claim_list')), menu_link)
+
+        data = {**self.payload, 'role': 'supervisor'}
+        self.assertRedirects(self.client.post(reverse('account_new'), data), reverse('account_list'))
+        supervisor = User.objects.get(username=data['username'])
+        self.client.force_login(supervisor)
+
+        self.assertNotContains(self.client.get(reverse('claim_list')), menu_link)
+        self.assertEqual(self.client.get(admin_url).status_code, 200)
+        self.assertEqual(self.client.get(reverse('admin:auth_user_changelist')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('account_list')).status_code, 200)
+        response = self.client.get(reverse('account_edit', args=[supervisor.pk]))
+        self.assertEqual(response.context['form']['role'].value(), 'supervisor')

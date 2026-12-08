@@ -1,0 +1,34 @@
+.master-upload-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.master-upload-card { padding: 18px; border-top: 4px solid var(--upload-accent); }
+.master-upload-stores, .master-tab-stores { --upload-accent: #08796e; }
+.master-upload-report, .master-tab-items { --upload-accent: #6942b5; }
+.master-upload-card h2, .master-upload-dialog h2 { margin: 0; font-size: 19px; }
+.master-upload-card p { margin: 6px 0 16px; }
+.master-upload-card form { display: grid; gap: 12px; }
+.master-upload-card .master-upload-button { justify-self: start; background: var(--upload-accent); color: #fff; border-color: var(--upload-accent); }
+.master-upload-meta { margin-top: 16px; padding: 12px 0 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.master-tab-selected { background: var(--upload-accent); color: #fff; border-color: var(--upload-accent); }
+.master-tab-selected:hover, .master-upload-card .master-upload-button:hover { filter: brightness(.92); background: var(--upload-accent); color: #fff; }
+.master-upload-dialog {
+  width: min(470px, calc(100% - 32px));
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  color: #172334;
+  box-shadow: 0 20px 64px #10193455;
+}
+.master-upload-dialog::backdrop { background: #0c18368c; }
+.master-upload-dialog p { margin: 8px 0 16px; overflow-wrap: anywhere; }
+.master-upload-dialog [hidden] { display: none; }
+.master-upload-meter { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
+.master-upload-meter progress { width: 100%; height: 12px; border: 0; border-radius: 99px; overflow: hidden; background: #e2e8f2; accent-color: #6942b5; }
+.master-upload-meter progress::-webkit-progress-bar { background: #e2e8f2; border-radius: 99px; }
+.master-upload-meter progress::-webkit-progress-value { background: linear-gradient(90deg, #08796e, #6942b5); border-radius: 99px; transition: width .15s ease; }
+.master-upload-meter progress::-moz-progress-bar { background: linear-gradient(90deg, #08796e, #6942b5); border-radius: 99px; }
+.master-upload-meter strong { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
+html[data-theme='dark'] .master-upload-dialog { background: var(--theme-surface); color: var(--text); }
+html[data-theme='dark'] .master-upload-card { border-top-color: var(--upload-accent); }
+html[data-theme='dark'] .master-upload-card .master-upload-button,
+html[data-theme='dark'] .master-tab-selected[aria-current] { background: var(--upload-accent); border-color: var(--upload-accent); color: #fff !important; }
+@media (max-width: 720px) { .master-upload-grid { grid-template-columns: minmax(0, 1fr); gap: 0; } }

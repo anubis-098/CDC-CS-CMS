@@ -1,14 +1,36 @@
-<fieldset class="item-row item-card">
-  <legend>รายการสินค้า</legend>
+<fieldset class="item-row item-card"{% if item.wmos_quantity_verified and not item.wmos_ops_type.errors %} data-wmos-quantity-verified{% endif %}>
+  <legend>
+    <span class="item-title">รายการสินค้า</span>
+    <button type="button" class="wmos-info" aria-label="ดูรายละเอียด WMoS" aria-haspopup="dialog" aria-controls="wmos-info-dialog" title="ดูรายละเอียด WMoS"{% if not item.instance.wmos_details %} hidden{% endif %}>i</button>
+  </legend>
   {{ item.id }}{{ item.id.errors }}{{ item.non_field_errors }}
   <div class="item-fields">
-    {% for field in item.visible_fields %}{% if field.name != 'DELETE' %}
-    <div class="field item-field-{{ field.name }}">
-      <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <em>*</em>{% endif %}</label>
-      {{ field }}{{ field.errors }}
+    {% for field in item.visible_fields %}
+      {% if field.name != 'DELETE' %}
+        {% include 'claims/item_field.html' %}
+        {% if field.name == 'st_claim' %}
+          <div class="field"><label for="{{ item.prefix }}-diff">Diff</label><output id="{{ item.prefix }}-diff" class="diff" aria-live="polite">—</output></div>
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+    <div class="item-delete">
+      <label for="{{ item.DELETE.id_for_label }}" title="ลบรายการนี้">
+        {{ item.DELETE }}
+        <span class="item-delete-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/>
+          </svg>
+          <span class="item-delete-text">ลบรายการนี้</span>
+        </span>
+      </label>
     </div>
-    {% endif %}{% endfor %}
-    <div class="field"><label for="{{ item.prefix }}-diff">Diff</label><output id="{{ item.prefix }}-diff" class="diff" aria-live="polite">0.000</output></div>
-    <div class="item-delete"><label for="{{ item.DELETE.id_for_label }}">{{ item.DELETE }} ลบรายการนี้</label></div>
+  </div>
+  <div class="wmos-item">
+    <p class="wmos-status" aria-live="polite"></p>
+    <dl class="wmos-details" hidden>
+      {% for label, values in item.instance.wmos_details.items %}
+        <div><dt>{{ label }}</dt><dd>{{ values|join:', ' }}</dd></div>
+      {% endfor %}
+    </dl>
   </div>
 </fieldset>
