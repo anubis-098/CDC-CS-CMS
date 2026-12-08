@@ -1,13 +1,16 @@
+import re
+
 from django import forms
-from django.forms import inlineformset_factory
-from .models import Claim, ClaimItem
-from .lookups import configure_lookup_widgets
+from django.forms import BaseInlineFormSet, inlineformset_factory
+from .models import Claim, ClaimItem, claim_number_prefix
+from .lookups import configure_lookup_widget, configure_lookup_widgets, exact_branch_suggestions
+from .wmos import QUANTITY_BASIS, SUM_QUANTITY_BASIS, match_report, single_report_value
 
 
 class ClaimForm(forms.ModelForm):
     document_number = forms.RegexField(regex=r'^[\w./-]+$', label='เลขที่เอกสาร', max_length=40, required=False,
                                      error_messages={'invalid': 'ใช้ตัวอักษร ตัวเลข จุด ขีดกลาง ขีดล่าง หรือ / โดยไม่เว้นวรรค'},
-                                     widget=forms.TextInput(attrs={'placeholder': 'เช่น CLM-2026-0001', 'autocomplete': 'off', 'aria-describedby': 'document-lookup-status'}))
+                                     widget=forms.TextInput(attrs={'autocomplete': 'off', 'aria-describedby': 'document-lookup-status'}))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -15,32 +18,28 @@ class ClaimForm(forms.ModelForm):
         if self.instance.pk:
             self.fields['document_number'].initial = self.instance.number
             self.fields['document_number'].disabled = True
+        elif not self.is_bound:
+            self.fields['document_number'].initial = claim_number_prefix()
         configure_lookup_widgets(self.fields, Claim)
-        placeholders = {
-            'department': 'เช่น 88',
-            'department_name': 'เช่น ฝ่ายคลังสินค้า',
-            'branch': 'เช่น 001',
-            'branch_name': 'เช่น สาขาบางนา',
-            'reporter': 'ชื่อ–นามสกุลผู้แจ้งเคลม',
-            'reporter_position': 'เช่น เจ้าหน้าที่คลังสินค้า',
-            'approver': 'ชื่อ–นามสกุลผู้อนุมัติ',
-            'approver_position': 'เช่น หัวหน้าแผนก',
-            'carrier': 'เช่น CJ Logistics',
-            'vehicle_code': 'เช่น TRK-001',
-            'plate': 'เช่น 1กข 1234',
-            'vehicle_type': 'เช่น รถบรรทุก 6 ล้อ',
-            'driver': 'ชื่อ–นามสกุลพนักงานขับรถ',
-            'seal_code': 'เช่น SEAL-001',
-            'extra_info': 'เช่น พบกล่องชำรุดขณะรับสินค้า',
-        }
-        for name, placeholder in placeholders.items():
-            self.fields[name].widget.attrs['placeholder'] = placeholder
+        self.fields['branch_name'].widget.attrs['readonly'] = True
         self.fields['warehouse'].choices = [('', '-- เลือกคลัง --')] + [
             (value, label) for value, label in self.fields['warehouse'].choices if value
         ]
 
+    def clean(self):
+        data = super().clean()
+        branch = data.get('branch')
+        if self.instance.pk and 'branch' not in self.changed_data:
+            data['branch_name'] = self.instance.branch_name
+        else:
+            matches = exact_branch_suggestions(branch) if branch else []
+            data['branch_name'] = matches[0]['values']['branch_name'] if len(matches) == 1 else ''
+        return data
+
     def clean_document_number(self):
         number = self.cleaned_data['document_number'].strip()
+        if not self.instance.pk and number and not re.fullmatch(r'CLM-[0-9]{4}(?:0[1-9]|1[0-2])-[DF](?:[1-9][0-9]*)?', number):
+            raise forms.ValidationError('ใช้รูปแบบ CLM-ปีเดือน-Dเลขลำดับ หรือ F สำหรับ Fresh เช่น CLM-202611-D1')
         if not self.instance.pk and number and Claim.objects.filter(number=number).exists():
             raise forms.ValidationError('เลขที่นี้มีอยู่แล้ว กรุณาโหลดเอกสารเดิมก่อนแก้ไข')
         return number
@@ -52,26 +51,104 @@ class ClaimForm(forms.ModelForm):
 
 
 class ClaimItemForm(forms.ModelForm):
-    def __init__(self, *args, **kwargs):
+    OTHER_REASON = 'อื่น ๆ (โปรดระบุ)'
+    reason = forms.ChoiceField(label='Reason', required=False, choices=(
+        ('', 'เลือกเหตุผล'),
+        ('สินค้าส่งขาด', 'สินค้าส่งขาด'),
+        ('สินค้าส่งเกิน', 'สินค้าส่งเกิน'),
+        ('สินค้าชำรุดจากการขนส่ง', 'สินค้าชำรุดจากการขนส่ง'),
+        (OTHER_REASON, OTHER_REASON),
+    ))
+    sup_code = forms.CharField(label='Sup Code', required=False, disabled=True)
+    wmos_keys = ('shipment_no', 'po_no', 'item_code', 'wmos_ops_type')
+    quantity_fields = ('wmos_shipped_mu', 'wmos_shipped_cs')
+
+    def __init__(self, *args, branch='', branch_changed=False, **kwargs):
         super().__init__(*args, **kwargs)
+        self.branch = branch
+        self.branch_changed = branch_changed
+        self.had_wmos_details = bool(self.instance.wmos_details)
+        self.wmos_quantity_verified = single_report_value(self.instance.wmos_details, QUANTITY_BASIS) == SUM_QUANTITY_BASIS
+        self.quantity_corrected = False
+        self.wmos_branch_name = ''
+        self.initial['sup_code'] = single_report_value(self.instance.wmos_details, 'Sup Code')
+        self.fields['item_name'].required = False
+        self.fields['wmos_shipped_mu'].disabled = True
+        existing_reason = self.instance.reason
+        if existing_reason and existing_reason not in dict(self.fields['reason'].choices):
+            self.fields['reason'].choices = [*self.fields['reason'].choices, (existing_reason, existing_reason)]
+        if self.instance.wmos_details:
+            for name in ('item_name', 'supplier'):
+                self.fields[name].widget.attrs['readonly'] = True
         configure_lookup_widgets(self.fields, ClaimItem)
+        for name in ('shipment_no', 'po_no'):
+            configure_lookup_widget(self.fields[name], 'wmos', name)
+
+    def has_changed(self):
+        return super().has_changed() or self.quantity_corrected or (self.branch_changed and self.had_wmos_details)
+
+    def clean(self):
+        data = super().clean()
+        if data.get('DELETE'):
+            return data
+        if data.get('reason') == self.OTHER_REASON and not data.get('remark') and 'remark' not in self.errors:
+            self.add_error('remark', 'ระบุเหตุผลเพิ่มเติมในช่องหมายเหตุ')
+        changes = set(self.changed_data)
+        wmos_changed = changes.intersection(self.wmos_keys) or self.branch_changed
+        review_quantity = data.get('shipment_no') and not self.wmos_quantity_verified
+        if self.branch and data.get('item_code') and (not self.instance.pk or wmos_changed or review_quantity):
+            matched = match_report(
+                self.branch, data['item_code'], data.get('po_no', ''),
+                shipment=data.get('shipment_no', ''), ops_type=data.get('wmos_ops_type', ''),
+            )
+            if matched['state'] == 'matched':
+                for key in ('item_name', 'supplier'):
+                    if matched['values'][key]:
+                        data[key] = matched['values'][key]
+            if matched['state'] in {'choose_ops', 'invalid_ops'}:
+                self.add_error('wmos_ops_type', 'กรอก OPS TYPE ที่ตรงกับ WMoS ก่อนบันทึก')
+            elif matched['state'] == 'matched':
+                data['wmos_ops_type'] = matched['ops_type']
+                for key in self.quantity_fields:
+                    self.quantity_corrected |= getattr(self.instance, key) != matched['quantities'].get(key)
+                    data[key] = matched['quantities'].get(key)
+                self.instance.wmos_shipped_cs = data['wmos_shipped_cs']
+                self.instance.wmos_details = matched['details']
+                self.initial['sup_code'] = matched['values']['sup_code']
+                self.wmos_branch_name = matched['values']['branch_name']
+            elif not self.instance.pk or wmos_changed:
+                self.instance.wmos_details = {}
+                for key in self.quantity_fields:
+                    data[key] = None
+                self.instance.wmos_shipped_cs = None
+        elif self.instance.wmos_details and not wmos_changed:
+            data['item_name'] = self.instance.item_name
+            data['supplier'] = self.instance.supplier
+        if not data.get('item_name') and 'item_name' not in self.errors:
+            self.add_error('item_name', 'กรอกชื่อสินค้าหรือค้นหาจาก Report')
+        return data
 
     class Meta:
         model = ClaimItem
-        fields = ['status', 'load_no', 'item_code', 'item_name', 'supplier', 'shipment_no', 'po_no', 'load', 'st_claim', 'remark']
+        fields = [
+            'status', 'shipment_no', 'po_no', 'item_code', 'wmos_ops_type', 'item_name', 'sup_code', 'supplier',
+            'wmos_shipped_mu', 'st_claim', 'reason', 'remark',
+        ]
         widgets = {
-            name: forms.TextInput(attrs={'placeholder': placeholder})
-            for name, placeholder in {
-                'load_no': 'เช่น LD-001',
-                'item_code': 'เช่น SKU-001',
-                'item_name': 'เช่น น้ำดื่ม 600 มล.',
-                'supplier': 'ชื่อ Supplier',
-                'shipment_no': 'เช่น SHP-001',
-                'po_no': 'เช่น PO-001',
-                'remark': 'เช่น กล่องบุบ / สินค้าขาด',
-            }.items()
+            'st_claim': forms.NumberInput(attrs={'placeholder': '0.000', 'min': '0', 'step': '0.001'}),
+            'wmos_shipped_mu': forms.TextInput(),
         }
-        widgets.update({name: forms.NumberInput(attrs={'placeholder': '0.000', 'min': '0', 'step': '0.001'}) for name in ['load', 'st_claim']})
+        labels = {'shipment_no': 'Shipment ID', 'po_no': 'POT No.'}
 
 
-ItemFormSet = inlineformset_factory(Claim, ClaimItem, form=ClaimItemForm, fields=ClaimItemForm.Meta.fields, extra=0, min_num=1, validate_min=True, max_num=200, validate_max=True, can_delete=True)
+class ClaimItemFormSet(BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        if self.instance.pk:
+            existing_ids = {item.pk for item in self.get_queryset()}
+            submitted_ids = [form.instance.pk for form in self.initial_forms]
+            if len(submitted_ids) != len(existing_ids) or set(submitted_ids) != existing_ids:
+                raise forms.ValidationError('รายการสินค้าไม่ตรงกับเอกสาร กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง')
+
+
+ItemFormSet = inlineformset_factory(Claim, ClaimItem, form=ClaimItemForm, formset=ClaimItemFormSet, fields=ClaimItemForm.Meta.fields, extra=0, min_num=1, validate_min=True, max_num=15, validate_max=True, can_delete=True)

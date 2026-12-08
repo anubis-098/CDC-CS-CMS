@@ -1,0 +1,4 @@
+<div class="field item-field-{{ field.name }}{% if field.field.required %} field-required{% endif %}{% if field.name == 'po_no' or field.name == 'item_code' or field.name == 'shipment_no' %} wmos-input{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <em>*</em>{% endif %}</label>
+  {{ field }}{{ field.errors }}
+</div>

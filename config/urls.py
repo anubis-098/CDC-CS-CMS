@@ -2,7 +2,8 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
 from claims import views
-from claims import accounts
+from claims import accounts, master_data, wmos
+from claims.upload_progress import upload_progress
 from claims.lookups import suggestions
 
 urlpatterns_print = [
@@ -15,8 +16,13 @@ urlpatterns = [path('admin/', admin.site.urls), path('accounts/', include('djang
 urlpatterns += urlpatterns_print
 urlpatterns += [
     path('claims/<int:pk>/status/', views.claim_status, name='claim_status'),
+    path('claims/document-reservation/', views.document_reservation, name='document_reservation'),
     path('claims/find-document/', views.find_document, name='find_document'),
     path('claims/suggestions/', suggestions, name='claim_suggestions'),
+    path('claims/wmos-lookup/', wmos.lookup, name='wmos_lookup'),
+    path('manage/master-data/wmos/', wmos.upload_report, name='wmos_upload'),
+    path('manage/master-data/progress/<uuid:upload_id>/', upload_progress, name='upload_progress'),
+    path('manage/master-data/', master_data.manage_master_data, name='master_data'),
     path('manage/accounts/', accounts.account_list, name='account_list'),
     path('manage/accounts/new/', accounts.account_edit, name='account_new'),
     path('manage/accounts/<int:pk>/', accounts.account_edit, name='account_edit'),

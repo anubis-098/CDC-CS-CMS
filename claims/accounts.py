@@ -13,8 +13,9 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 
-ROLES = [('administrator', 'Administrator'), ('officer', 'Officer'), ('viewer', 'Viewer')]
-ROLE_GROUPS = {'officer': 'CDC Officer', 'viewer': 'CDC Viewer'}
+ROLES = [('administrator', 'Administrator'), ('supervisor', 'Supervisor'), ('officer', 'Officer'), ('viewer', 'Viewer')]
+PRIVILEGED_ROLES = {'administrator', 'supervisor'}
+ROLE_GROUPS = {'supervisor': 'CDC Supervisor', 'officer': 'CDC Officer', 'viewer': 'CDC Viewer'}
 
 
 def administrator_required(view):
@@ -29,6 +30,8 @@ def administrator_required(view):
 
 def role_for(user):
     if user.is_superuser:
+        if any(group.name == ROLE_GROUPS['supervisor'] for group in user.groups.all()):
+            return 'supervisor'
         return 'administrator'
     names = {group.name for group in user.groups.all()}
     if ROLE_GROUPS['officer'] in names:
@@ -36,6 +39,12 @@ def role_for(user):
     if ROLE_GROUPS['viewer'] in names:
         return 'viewer'
     return ''
+
+
+def account_role(request):
+    if request.user.is_authenticated and request.user.is_active and request.user.is_superuser:
+        return {'account_role': role_for(request.user)}
+    return {}
 
 
 class AccountForm(forms.ModelForm):
@@ -61,8 +70,8 @@ class AccountForm(forms.ModelForm):
         if data.get('password1') != data.get('password2'):
             self.add_error('password2', 'รหัสผ่านทั้งสองช่องไม่ตรงกัน')
         if self.instance.pk == self.actor.pk:
-            if data.get('role') != 'administrator':
-                self.add_error('role', 'ไม่สามารถลดสิทธิ์ Administrator ของบัญชีที่กำลังใช้งานได้')
+            if data.get('role') not in PRIVILEGED_ROLES:
+                self.add_error('role', 'ไม่สามารถลดสิทธิ์จัดการระบบของบัญชีที่กำลังใช้งานได้')
             if not data.get('is_active'):
                 self.add_error('is_active', 'ไม่สามารถปิดบัญชีที่กำลังใช้งานได้')
         return data
@@ -80,7 +89,7 @@ class AccountForm(forms.ModelForm):
     def save(self):
         user = super().save(commit=False)
         role = self.cleaned_data['role']
-        user.is_superuser = role == 'administrator'
+        user.is_superuser = role in PRIVILEGED_ROLES
         user.is_staff = user.is_superuser
         if self.cleaned_data.get('password1'):
             user.set_password(self.cleaned_data['password1'])
@@ -89,6 +98,9 @@ class AccountForm(forms.ModelForm):
         user.user_permissions.clear()
         if role == 'administrator':
             user.groups.clear()
+        elif role == 'supervisor':
+            group, _ = Group.objects.get_or_create(name=ROLE_GROUPS[role])
+            user.groups.set([group])
         else:
             group, _ = Group.objects.get_or_create(name=ROLE_GROUPS[role])
             codes = ['view_claim', 'view_claimitem']

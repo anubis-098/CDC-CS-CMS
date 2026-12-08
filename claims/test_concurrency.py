@@ -19,12 +19,12 @@ class ConcurrentClaimTests(TransactionTestCase):
 
     def payload(self, index, existing=True):
         data = {
-            'document_number': self.claim.number if existing else f'CLIENT-{index}',
+            'document_number': self.claim.number if existing else 'CLM-202611-D',
             'document_date': '2026-11-10', 'status': 'open', 'department': '88',
             'branch': '001', 'reporter': f'Client {index}', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '1' if existing else '0',
             'items-0-status': 'open', 'items-0-item_code': 'SKU', 'items-0-item_name': 'Product',
-            'items-0-load': str(20 + index), 'items-0-st_claim': '1',
+            'items-0-st_claim': str(20 + index),
         }
         if existing:
             data.update(version=self.claim.updated_at.isoformat(), **{'items-0-id': str(self.item.pk)})
@@ -41,7 +41,7 @@ class ConcurrentClaimTests(TransactionTestCase):
                 client.force_login(User.objects.get(pk=user_id))
                 data = self.payload(index, existing)
                 if same_number:
-                    data['document_number'] = 'SHARED-NEW-NUMBER'
+                    data['document_number'] = 'CLM-202611-D100'
                 barrier.wait(timeout=15)
                 response = client.post(url, data)
                 return index, response.status_code
@@ -59,18 +59,22 @@ class ConcurrentClaimTests(TransactionTestCase):
         self.claim.refresh_from_db()
         self.item.refresh_from_db()
         self.assertEqual(self.claim.reporter, f'Client {winners[0]}')
-        self.assertEqual(self.item.load, 20 + winners[0])
+        self.assertEqual(self.item.st_claim, 20 + winners[0])
         self.assertEqual(ClaimItem.objects.count(), 1)
 
     def test_six_new_documents_all_save(self):
         self.assertTrue(all(status == 302 for _, status in self.race(existing=False)))
         self.assertEqual(Claim.objects.count(), 7)
         self.assertEqual(ClaimItem.objects.count(), 7)
+        self.assertSetEqual(
+            set(Claim.objects.exclude(pk=self.claim.pk).values_list('number', flat=True)),
+            {f'CLM-202611-D{index}' for index in range(1, 7)},
+        )
 
     def test_same_new_number_never_duplicates_or_returns_server_error(self):
         results = self.race(existing=False, same_number=True)
         self.assertTrue(all(status in (200, 302) for _, status in results))
-        claim = Claim.objects.get(number='SHARED-NEW-NUMBER')
+        claim = Claim.objects.get(number='CLM-202611-D100')
         self.assertEqual(claim.items.count(), 1)
 
     def test_status_change_invalidates_open_form_and_old_status_requests(self):

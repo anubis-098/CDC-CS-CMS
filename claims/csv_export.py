@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, date, time
 from decimal import Decimal
 
@@ -21,9 +22,12 @@ CLAIM_COLUMNS = [
 ]
 ITEM_COLUMNS = [
     ('status', 'สถานะรายการสินค้า'), ('load_no', 'Load No.'), ('item_code', 'รหัสสินค้า'),
-    ('item_name', 'ชื่อสินค้า'), ('supplier', 'Supplier'), ('shipment_no', 'Shipment No.'),
+    ('item_name', 'ชื่อสินค้า'), ('supplier', 'Supplier'), ('shipment_no', 'Shipment ID'),
     ('po_no', 'PO No.'), ('load', 'Load'), ('st_claim', 'ST claim'), ('diff', 'Diff'),
-    ('remark', 'หมายเหตุสินค้า'),
+    ('reason', 'Reason'), ('remark', 'หมายเหตุสินค้า'),
+    ('wmos_last_updated', 'WMoS Last Updated'), ('wmos_ops_type', 'WMoS OPS TYPE'),
+    ('wmos_shipped_mu', 'Shipped QTY (MU)'), ('wmos_shipped_cs', 'Shipped QTY (CS)'),
+    ('wmos_details', 'WMoS Report'),
 ]
 
 
@@ -36,6 +40,8 @@ def cell(value):
         return value.isoformat()
     if isinstance(value, Decimal):
         return format(value, '.3f')
+    if isinstance(value, dict):
+        return json.dumps(value, ensure_ascii=False) if value else ''
     text = str(value)
     # Prevent text supplied by users from being evaluated as spreadsheet formulas.
     return "'" + text if text.lstrip().startswith(('=', '+', '-', '@')) or text.startswith(('\t', '\r', '\n')) else text

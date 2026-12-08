@@ -23,13 +23,18 @@ html { scroll-behavior: smooth; }
 .item-cards { padding: 4px 12px; counter-reset: claim-item; }
 .item-card { min-width: 0; margin: 8px 0; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 6px; counter-increment: claim-item; }
 .item-card legend { padding: 0 6px; color: var(--blue); font-size: 13px; font-weight: 600; }
-.item-card legend::after { content: ' ' counter(claim-item); }
+.item-card .item-title::after { content: ' ' counter(claim-item); }
 .item-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px 12px; }
 .item-fields input:not([type=checkbox]), .item-fields select { width: 100%; min-width: 0; max-width: 100%; }
 .item-fields .diff { min-width: 0; min-height: 35px; padding: 7px 9px; background: #f1f6fb; border-radius: 5px; overflow-wrap: anywhere; }
 .item-delete { display: flex; align-items: end; padding-bottom: 8px; }
-.item-delete label { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
-.item-delete input { width: 16px; height: 16px; }
+.item-delete label { position: relative; display: inline-flex; cursor: pointer; }
+.item-delete input, .item-delete-text { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.item-delete-icon { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #dc7b82; border-radius: 5px; background: #fff1f2; color: #b42330; }
+.item-delete-icon svg { width: 16px; height: 16px; }
+.item-delete label:hover .item-delete-icon { background: #ffe4e6; }
+.item-delete input:checked + .item-delete-icon { background: #b42330; color: #fff; }
+.item-delete input:focus-visible + .item-delete-icon { outline: 2px solid currentColor; outline-offset: 2px; }
 .back-to-top { position: fixed; bottom: 20px; right: 20px; z-index: 20; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 8px 12px; border-radius: 8px; background: var(--blue); color: white; box-shadow: 0 3px 12px #102d5026; font-size: 20px; }
 .back-to-top span { font-size: 12px; }
 .back-to-top:hover { background: var(--navy); }

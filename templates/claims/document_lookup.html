@@ -4,6 +4,6 @@
   <a href="{% url 'claim_new' %}" class="button">เลือกเลขที่อื่น / สร้างใหม่</a>
 {% else %}
   <button type="button" class="button" id="load-document">โหลดเลขที่เอกสาร</button>
-  <span id="document-lookup-status" role="status">กรอกเลขเดิมแล้วออกจากช่องเพื่อโหลดข้อมูล หรือเว้นว่างเพื่อให้ระบบสร้างเลขใหม่</span>
+  <span id="document-lookup-status" role="status">D คือ Dry · เปลี่ยนเป็น F สำหรับ Fresh ระบบจะเติมเลขลำดับเมื่อบันทึก หรือพิมพ์เลขลำดับเองได้</span>
 {% endif %}
 </div>

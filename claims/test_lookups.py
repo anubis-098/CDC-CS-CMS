@@ -80,6 +80,6 @@ class SuggestionsTests(TestCase):
         }
         self.assertEqual(self.client.post(reverse('claim_new'), data).status_code, 302)
         self.assertEqual(self.search(q='ZZ').json()['results'][0]['values']['department_name'], 'New department')
-        data.update(department='XX', **{'items-0-load': '-1'})
+        data.update(department='XX', **{'items-0-st_claim': '-1'})
         self.assertEqual(self.client.post(reverse('claim_new'), data).status_code, 200)
         self.assertEqual(self.search(q='XX').json()['results'], [])

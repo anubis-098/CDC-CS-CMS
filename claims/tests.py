@@ -9,7 +9,7 @@ class ClaimTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_superuser('tester', password='test-only-password')
         self.claim = Claim.objects.create(department='88', branch='001', reporter='Tester', warehouse='CDC', created_by=self.user, updated_by=self.user)
-        ClaimItem.objects.create(claim=self.claim, item_code='SKU-1', item_name='=SUM(1,2)', load=Decimal('10.125'), st_claim=Decimal('2.010'))
+        ClaimItem.objects.create(claim=self.claim, item_code='SKU-1', item_name='=SUM(1,2)', load=Decimal('12.000'), wmos_shipped_mu=Decimal('10.125'), st_claim=Decimal('2.010'))
 
     def test_login_required(self):
         self.assertEqual(self.client.get('/claims/').status_code, 302)
@@ -44,6 +44,33 @@ class ClaimTests(TestCase):
         response = self.client.post('/claims/new/', {'department': '88'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Claim.objects.count(), 1)
+
+    def test_item_limit_counts_only_items_kept(self):
+        empty_claim = Claim.objects.create(
+            department='88', branch='001', reporter='Tester', warehouse='CDC',
+            created_by=self.user, updated_by=self.user,
+        )
+        payload = {'items-TOTAL_FORMS': '16', 'items-INITIAL_FORMS': '0'}
+        for index in range(16):
+            for name, value in {
+                'status': 'open', 'item_code': f'SKU-{index}', 'item_name': 'Product',
+                'load': '1', 'st_claim': '0', 'reason': 'สินค้าส่งขาด',
+            }.items():
+                payload[f'items-{index}-{name}'] = value
+        formset = ItemFormSet(payload, instance=empty_claim, prefix='items')
+        self.assertFalse(formset.is_valid())
+        self.assertEqual(formset.non_form_errors().as_data()[0].code, 'too_many_forms')
+        payload['items-15-DELETE'] = 'on'
+        self.assertFalse(ItemFormSet(payload, instance=self.claim, prefix='items').is_valid())
+        formset = ItemFormSet(payload, instance=empty_claim, prefix='items')
+        self.assertTrue(formset.is_valid(), formset.errors)
+        self.assertEqual(formset.empty_form.fields['shipment_no'].label, 'Shipment ID')
+        self.assertTrue(formset.empty_form.fields['wmos_shipped_mu'].disabled)
+        self.assertEqual(formset.empty_form.fields['wmos_ops_type'].label, 'OPS TYPE')
+        self.assertNotIn('readonly', formset.empty_form.fields['wmos_ops_type'].widget.attrs)
+        for name in ('load', 'load_no', 'wmos_last_updated', 'wmos_shipped_cs'):
+            self.assertNotIn(name, formset.empty_form.fields)
+        self.assertEqual(formset.save()[0].reason, 'สินค้าส่งขาด')
 
     def test_print_and_export_require_permission(self):
         user = User.objects.create_user('no-print-access')
