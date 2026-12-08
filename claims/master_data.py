@@ -96,6 +96,7 @@ def read_sheet(rows, name, model, columns, unique_fields, required_fields, optio
     records = []
     seen = {field: set() for field in unique_fields}
     products_by_code = {}
+    ambiguous_product_metadata = set()
     indexes = None
     for line, row in rows(name):
         if indexes is None:
@@ -122,13 +123,19 @@ def read_sheet(rows, name, model, columns, unique_fields, required_fields, optio
         if model is ProductMaster:
             key = values['code'].casefold()
             existing = products_by_code.get(key)
-            metadata = ('supplier', 'category')
+            metadata = ('supplier', 'category', 'supplier_code', 'gtin_type')
             if existing and existing.name == values['name'] and all(
                 not getattr(existing, field) or not values.get(field) or getattr(existing, field) == values[field]
-                for field in metadata
+                for field in ('supplier', 'category')
             ):
                 for field in metadata:
-                    setattr(existing, field, getattr(existing, field) or values.get(field, ''))
+                    if (key, field) in ambiguous_product_metadata:
+                        continue
+                    if getattr(existing, field) and values.get(field) and getattr(existing, field) != values[field]:
+                        setattr(existing, field, '')
+                        ambiguous_product_metadata.add((key, field))
+                    else:
+                        setattr(existing, field, getattr(existing, field) or values.get(field, ''))
                 continue
         for field in unique_fields:
             key = values[field].casefold()
@@ -165,7 +172,8 @@ def read_master_workbook(upload, update=None):
                 update(35, 'กำลังตรวจข้อมูลสินค้า')
             products = read_sheet(rows, sheets['item master'], ProductMaster, {
                 'item': 'code', 'description': 'name', 'supplier name': 'supplier', 'merch type': 'category',
-            }, ('code',), ('code', 'name'), optional_columns=('merch type',))
+                'supp no.': 'supplier_code', 'gtin/non-gtin': 'gtin_type',
+            }, ('code',), ('code', 'name'), optional_columns=('merch type', 'supp no.', 'gtin/non-gtin'))
     except WorkbookError:
         raise
     except Exception as error:

@@ -15,7 +15,7 @@
       <button class="button master-upload-button" type="submit">อัปโหลดสาขาและสินค้า</button>
     </form>
     <div class="master-upload-meta">
-      {% if latest %}<strong>{{ latest.filename }}</strong><br>{{ latest.store_count }} สาขา · {{ latest.product_count }} สินค้า<br>{{ latest.uploaded_at|date:'d/m/Y H:i' }} · {{ latest.uploaded_by|default:'—' }}
+      {% if latest %}<strong translate="no">{{ latest.filename }}</strong><br>{{ latest.store_count }} สาขา · {{ latest.product_count }} สินค้า<br>{{ latest.uploaded_at|date:'d/m/Y H:i' }} · {{ latest.uploaded_by|default:'—' }}
       {% else %}ยังไม่มีข้อมูลที่นำเข้าสำเร็จ{% endif %}
     </div>
   </section>
@@ -28,7 +28,7 @@
       <button class="button master-upload-button" type="submit">อัปโหลด Report</button>
     </form>
     <div class="master-upload-meta">
-      {% if wmos_latest %}<strong>{{ wmos_latest.filename }}</strong><br>{{ wmos_latest.row_count }} แถว<br>{{ wmos_latest.uploaded_at|date:'d/m/Y H:i' }} · {{ wmos_latest.uploaded_by|default:'—' }}
+      {% if wmos_latest %}<strong translate="no">{{ wmos_latest.filename }}</strong><br>{{ wmos_latest.row_count }} แถว<br>{{ wmos_latest.uploaded_at|date:'d/m/Y H:i' }} · {{ wmos_latest.uploaded_by|default:'—' }}
       {% else %}ยังไม่มีรายงานที่นำเข้าสำเร็จ{% endif %}
     </div>
   </section>
@@ -82,7 +82,7 @@
         <thead><tr><th scope="col">เลข Item</th><th scope="col">คำอธิบาย</th><th scope="col">ประเภท</th><th scope="col">Supplier</th></tr></thead>
         <tbody>
           {% for item in page %}
-            <tr><td><strong>{{ item.code }}</strong></td><td>{{ item.name }}</td><td><span class="count">{{ item.category|default:'ไม่ระบุ' }}</span></td><td>{{ item.supplier|default:'—' }}</td></tr>
+            <tr><td><strong>{{ item.code }}</strong></td><td translate="no">{{ item.name }}</td><td><span class="count">{{ item.category|default:'ไม่ระบุ' }}</span></td><td translate="no">{{ item.supplier|default:'—' }}</td></tr>
           {% empty %}
             <tr><td colspan="4">ไม่พบข้อมูลสินค้า</td></tr>
           {% endfor %}

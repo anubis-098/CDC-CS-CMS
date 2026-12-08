@@ -69,7 +69,7 @@ class ClaimItemForm(forms.ModelForm):
         self.branch_changed = branch_changed
         self.had_wmos_details = bool(self.instance.wmos_details)
         self.wmos_quantity_verified = single_report_value(self.instance.wmos_details, QUANTITY_BASIS) == SUM_QUANTITY_BASIS
-        self.quantity_corrected = False
+        self.wmos_snapshot_changed = False
         self.wmos_branch_name = ''
         self.initial['sup_code'] = single_report_value(self.instance.wmos_details, 'Sup Code')
         self.fields['item_name'].required = False
@@ -85,7 +85,7 @@ class ClaimItemForm(forms.ModelForm):
             configure_lookup_widget(self.fields[name], 'wmos', name)
 
     def has_changed(self):
-        return super().has_changed() or self.quantity_corrected or (self.branch_changed and self.had_wmos_details)
+        return super().has_changed() or self.wmos_snapshot_changed or (self.branch_changed and self.had_wmos_details)
 
     def clean(self):
         data = super().clean()
@@ -110,14 +110,27 @@ class ClaimItemForm(forms.ModelForm):
             elif matched['state'] == 'matched':
                 data['wmos_ops_type'] = matched['ops_type']
                 for key in self.quantity_fields:
-                    self.quantity_corrected |= getattr(self.instance, key) != matched['quantities'].get(key)
                     data[key] = matched['quantities'].get(key)
+                snapshot = {
+                    'wmos_shipped_mu': data['wmos_shipped_mu'],
+                    'wmos_shipped_cs': data['wmos_shipped_cs'],
+                    'wmos_details': matched['details'],
+                    'wmos_last_updated': matched['last_updated'],
+                    'wmos_ops_type': data['wmos_ops_type'],
+                    'item_name': data.get('item_name'),
+                    'supplier': data.get('supplier'),
+                }
+                self.wmos_snapshot_changed = any(
+                    getattr(self.instance, key) != value for key, value in snapshot.items()
+                )
                 self.instance.wmos_shipped_cs = data['wmos_shipped_cs']
                 self.instance.wmos_details = matched['details']
+                self.instance.wmos_last_updated = matched['last_updated']
                 self.initial['sup_code'] = matched['values']['sup_code']
                 self.wmos_branch_name = matched['values']['branch_name']
             elif not self.instance.pk or wmos_changed:
                 self.instance.wmos_details = {}
+                self.instance.wmos_last_updated = None
                 for key in self.quantity_fields:
                     data[key] = None
                 self.instance.wmos_shipped_cs = None

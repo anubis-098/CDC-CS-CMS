@@ -94,6 +94,8 @@ class ProductMaster(models.Model):
     name = models.CharField(max_length=200)
     supplier = models.CharField(max_length=150, blank=True)
     category = models.CharField(max_length=100, blank=True, db_index=True)
+    supplier_code = models.CharField(max_length=60, blank=True)
+    gtin_type = models.CharField(max_length=60, blank=True)
 
 
 class MasterImport(models.Model):
