@@ -1,5 +1,6 @@
 import csv
 from datetime import timedelta
+from io import BytesIO
 import re
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
@@ -8,7 +9,7 @@ from django.core.paginator import Paginator
 from django.db import connection, transaction, IntegrityError
 from django.db.models import Q
 from django.db.models.functions import Length
-from django.http import HttpResponse, JsonResponse
+from django.http import FileResponse, HttpResponse, JsonResponse
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
@@ -19,6 +20,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from .forms import ClaimForm, ItemFormSet
 from .models import Claim, DocumentReservation, claim_number_prefix
 from .csv_export import write_claims
+from .excel_export import REPORT_CONTENT_TYPE, write_report
 
 
 NUMBER_PREFIX = re.compile(r'^CLM-[0-9]{6}-[DF]')
@@ -232,6 +234,22 @@ def export_csv(request, pk=None):
     writer = csv.writer(response)
     write_claims(writer, claims.select_related('created_by', 'updated_by').prefetch_related('items').iterator(chunk_size=500))
     return response
+
+
+@login_required
+@permission_required('claims.view_claim', raise_exception=True)
+@require_GET
+def export_excel(request, pk=None):
+    claims = filtered(request)
+    filename = 'cdc-claims.xlsx'
+    if pk is not None:
+        claim = get_object_or_404(Claim, pk=pk)
+        claims = Claim.objects.filter(pk=pk).select_related('created_by')
+        filename = f"{re.sub(r'[^A-Za-z0-9_.-]', '_', claim.number)}.xlsx"
+    output = BytesIO()
+    write_report(output, claims.prefetch_related('items').iterator(chunk_size=500))
+    output.seek(0)
+    return FileResponse(output, as_attachment=True, filename=filename, content_type=REPORT_CONTENT_TYPE)
 
 
 @login_required

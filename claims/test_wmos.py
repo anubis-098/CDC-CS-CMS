@@ -1,10 +1,12 @@
+from datetime import datetime
 from io import BytesIO
 
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
-from openpyxl import Workbook
+from django.utils import timezone
+from openpyxl import Workbook, load_workbook
 
 from .forms import ClaimItemForm
 from .models import ClaimItem, ProductMaster, StoreMaster, WmosImport, WmosReportRow
@@ -38,6 +40,19 @@ class WmosReportTests(TestCase):
         })
         self.assertRedirects(response, reverse('master_data'))
 
+    def create_claim_from_report(self):
+        response = self.client.post(reverse('claim_new'), {
+            'document_date': '2026-11-24', 'status': 'open', 'department': '88',
+            'branch': '88126', 'reporter': 'WMoS Tester', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
+            'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0', 'items-0-status': 'open',
+            'items-0-item_code': '919757', 'items-0-po_no': '7000141686',
+            'items-0-shipment_no': '890159068',
+            'items-0-wmos_shipped_mu': '999',
+            'items-0-load': '4', 'items-0-st_claim': '1',
+        })
+        self.assertEqual(response.status_code, 302)
+        return ClaimItem.objects.get()
+
     def test_upload_lookup_and_save_claim_snapshot(self):
         self.upload()
         parameters = {'branch': '88126', 'item': '919757'}
@@ -51,17 +66,7 @@ class WmosReportTests(TestCase):
             'shipment': '890159068', 'item': '919757',
         }).json()['quantities']
         self.assertEqual(quantities, {'wmos_shipped_mu': '18.000', 'wmos_shipped_cs': '20.000'})
-        response = self.client.post(reverse('claim_new'), {
-            'document_date': '2026-11-24', 'status': 'open', 'department': '88',
-            'branch': '88126', 'reporter': 'WMoS Tester', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
-            'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0', 'items-0-status': 'open',
-            'items-0-item_code': '919757', 'items-0-po_no': '7000141686',
-            'items-0-shipment_no': '890159068',
-            'items-0-wmos_shipped_mu': '999',
-            'items-0-load': '4', 'items-0-st_claim': '1',
-        })
-        self.assertEqual(response.status_code, 302)
-        line = ClaimItem.objects.get()
+        line = self.create_claim_from_report()
         self.assertEqual(line.claim.branch_name, 'Store master')
         self.assertEqual(line.item_name, 'Product master')
         self.assertEqual(line.shipment_no, '890159068')
@@ -69,10 +74,36 @@ class WmosReportTests(TestCase):
         self.assertEqual(line.wmos_shipped_cs, 20)
         self.assertEqual(line.diff, 17)
         self.assertEqual(line.wmos_details['LPN'], ['LP0', 'LP1'])
+        self.assertEqual(line.wmos_last_updated, timezone.make_aware(datetime(2026, 11, 21, 0, 3)))
+        export = self.client.get(reverse('claim_export_excel', args=[line.claim_id]))
+        workbook = load_workbook(BytesIO(b''.join(export.streaming_content)))
+        self.assertEqual(workbook.active['A6'].value, datetime(2026, 11, 21))
         response = self.client.get(reverse('claim_edit', args=[line.claim_id]))
         sup_code = response.context['items'].forms[0]['sup_code']
         self.assertTrue(sup_code.field.disabled)
         self.assertEqual(sup_code.value(), '95734')
+
+    def test_edit_refreshes_legacy_snapshot_without_quantity_change(self):
+        self.upload()
+        line = self.create_claim_from_report()
+        ClaimItem.objects.filter(pk=line.pk).update(wmos_details={'LPN': ['old']}, wmos_last_updated=None)
+        claim = line.claim
+        response = self.client.post(reverse('claim_edit', args=[claim.pk]), {
+            'document_date': claim.document_date.isoformat(), 'status': claim.status,
+            'department': claim.department, 'branch': claim.branch, 'branch_name': claim.branch_name,
+            'reporter': claim.reporter, 'warehouse': claim.warehouse, 'seal_status': claim.seal_status,
+            'version': claim.updated_at.isoformat(),
+            'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '1', 'items-0-id': str(line.pk),
+            'items-0-item_code': line.item_code, 'items-0-po_no': line.po_no,
+            'items-0-shipment_no': line.shipment_no, 'items-0-status': line.status,
+            'items-0-wmos_ops_type': line.wmos_ops_type, 'items-0-item_name': line.item_name,
+            'items-0-supplier': line.supplier, 'items-0-st_claim': str(line.st_claim),
+        })
+        self.assertRedirects(response, reverse('claim_edit', args=[claim.pk]))
+        line.refresh_from_db()
+        self.assertEqual(line.wmos_shipped_mu, 18)
+        self.assertEqual(line.wmos_details['LPN'], ['LP0', 'LP1'])
+        self.assertIsNotNone(line.wmos_last_updated)
 
     def test_ambiguous_match_and_failed_replace(self):
         self.upload(conflicting=True)

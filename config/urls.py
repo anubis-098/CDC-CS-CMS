@@ -15,6 +15,8 @@ urlpatterns_print = [
 urlpatterns = [path('admin/', admin.site.urls), path('accounts/', include('django.contrib.auth.urls')), path('', RedirectView.as_view(pattern_name='claim_list', permanent=False), name='home'), path('claims/', views.claim_list, name='claim_list'), path('claims/new/', views.claim_edit, name='claim_new'), path('claims/<int:pk>/', views.claim_edit, name='claim_edit'), path('claims/export/', views.export_csv, name='export_csv')]
 urlpatterns += urlpatterns_print
 urlpatterns += [
+    path('claims/export/excel/', views.export_excel, name='export_excel'),
+    path('claims/<int:pk>/export/excel/', views.export_excel, name='claim_export_excel'),
     path('claims/<int:pk>/status/', views.claim_status, name='claim_status'),
     path('claims/document-reservation/', views.document_reservation, name='document_reservation'),
     path('claims/find-document/', views.find_document, name='find_document'),

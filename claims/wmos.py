@@ -216,7 +216,7 @@ def match_report(branch, item, po='', *, shipment='', ops_type=''):
         ops_type = ops_type or ops_choices[0]
         rows = rows.filter(ops_type__iexact=ops_type)
     rows = list(rows.order_by('pk').values(
-        'store', 'shipment', 'po', 'details', 'shipped_mu', 'shipped_cs',
+        'store', 'shipment', 'po', 'details', 'shipped_mu', 'shipped_cs', 'updated',
     )[:MAX_MATCH_ROWS + 1])
     if not rows:
         return {'state': 'missing', 'quantities': {}}
@@ -246,7 +246,8 @@ def match_report(branch, item, po='', *, shipment='', ops_type=''):
     }
     if shipment:
         details[QUANTITY_BASIS] = [SUM_QUANTITY_BASIS]
-    return {'state': 'matched', 'count': len(rows), 'details': details,
+    last_updated = max((row['updated'] for row in rows if row['updated'] is not None), default=None)
+    return {'state': 'matched', 'count': len(rows), 'details': details, 'last_updated': last_updated,
             'quantities': quantities, 'ops_type': ops_type, 'values': values}
 
 

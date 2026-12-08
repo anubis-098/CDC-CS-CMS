@@ -9,7 +9,8 @@ if (claimForm) {
   claimForm.addEventListener('change', markDirty);
   document.querySelectorAll('.print-saved-document').forEach(link => {
     link.addEventListener('click', event => {
-      if (dirty && !confirm('มีข้อมูลที่ยังไม่ได้บันทึก ต้องการออกจากหน้านี้เพื่อพิมพ์เอกสารที่บันทึกไว้หรือไม่?')) event.preventDefault();
+      const message = 'มีข้อมูลที่ยังไม่ได้บันทึก ต้องการออกจากหน้านี้เพื่อพิมพ์เอกสารที่บันทึกไว้หรือไม่?';
+      if (dirty && !confirm(window.cdcTranslate?.(message) ?? message)) event.preventDefault();
     });
   });
 }

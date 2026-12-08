@@ -6,7 +6,7 @@
     'กลับหน้าก่อนหน้า': 'Go back', 'ข้อมูลเอกสาร': 'Document information', 'ข้อมูลการเคลม': 'Claim information',
     'ข้อมูลขนส่ง': 'Transport information', 'รายการสินค้า': 'Items', 'เพิ่มรายการ': 'Add item',
     'บันทึกเอกสาร': 'Save document', 'กลับรายการ': 'Back to claims', 'ล้างค่า': 'Clear form',
-    'คืนค่าก่อนล้าง': 'Undo clear', 'ดาวน์โหลดเอกสาร (CSV)': 'Download document (CSV)',
+    'คืนค่าก่อนล้าง': 'Undo clear',
     'เลขที่เอกสาร': 'Document number', 'วันที่เอกสาร': 'Document date', 'สถานะ': 'Status',
     'รหัสแผนก': 'Department code', 'ชื่อแผนก': 'Department name', 'รหัสสาขา': 'Branch code',
     'ชื่อสาขา': 'Branch name', 'ผู้แจ้งเคลม': 'Reported by', 'ตำแหน่งผู้แจ้ง': 'Reporter position',
@@ -37,39 +37,221 @@
     'เลือกลบรายการ แล้วกดบันทึกเพื่อยืนยันการเปลี่ยนแปลง': 'Select items to delete, then save to confirm changes',
     'กรอกเลขเดิมแล้วออกจากช่องเพื่อโหลดข้อมูล หรือเว้นว่างเพื่อให้ระบบสร้างเลขใหม่': 'Enter an existing number to load it, or leave blank to generate one',
     'เอกสารนี้แสดงข้อมูลที่บันทึกแล้วเท่านั้น หากแก้ไขฟอร์ม กรุณาบันทึกก่อนพิมพ์': 'This document shows saved data. Save any changes before printing.',
-    'เลือกเอกสารที่บันทึกแล้วเพื่อ Export CSV หรือเปิดหน้าพิมพ์ · แสดงเอกสารทุกสถานะ': 'Select a saved document to export CSV or print · All statuses are shown',
-    'Diff = Load − ST claim · รองรับทศนิยม 3 ตำแหน่ง': 'Diff = Load − ST claim · Up to 3 decimal places',
     'กำลังบันทึก…': 'Saving…', 'บันทึกแล้ว': 'Saved', 'ด้านบน': 'Top',
+    'จัดการฐานข้อมูล': 'Manage master data', 'ระบบบริหารจัดการงานเคลม': 'Claim Management System',
+    'เมนูหลัก': 'Main menu', 'กลับขึ้นด้านบนสุด': 'Back to top', 'ปิด': 'Close',
+    'แก้ไขบัญชี': 'Edit account', 'เว้นช่องรหัสผ่านทั้งสองช่องเพื่อใช้รหัสผ่านเดิม': 'Leave both password fields blank to keep the current password',
+    'กำหนดชื่อผู้ใช้ รหัสผ่าน และ Role สำหรับเข้าใช้งานเว็บ': 'Set a username, password, and role for this account',
+    'บันทึกไม่สำเร็จ กรุณาตรวจสอบข้อมูลที่ระบุข้อผิดพลาด': 'Could not save. Review the errors below.',
+    'การบันทึกจะใช้สิทธิ์ตาม Role ที่เลือกแทนสิทธิ์และกลุ่มเดิมทั้งหมด รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร ไม่เป็นตัวเลขล้วน ไม่เป็นรหัสผ่านทั่วไป และไม่คล้ายข้อมูลบัญชี': 'Saving applies the selected role in place of existing permissions and groups. Use at least 8 characters. Avoid common passwords, all-numeric passwords, and passwords similar to account details.',
+    'คุณไม่สามารถลดสิทธิ์จัดการระบบหรือปิดบัญชีที่กำลังใช้งานได้': 'You cannot remove administration access from or deactivate the account you are using.',
+    'เพิ่มและแก้ไขบัญชีเข้าสู่ระบบ กำหนด Role และสถานะการใช้งาน': 'Add and edit user accounts, assign roles, and manage account status',
+    'ชื่อ / อีเมล': 'Name / email', 'บัญชีของคุณ': 'Your account', 'ไม่พบบัญชีตามเงื่อนไขค้นหา': 'No accounts match your search',
+    'บัญชี · หน้า': 'accounts · Page', 'ชื่อผู้ใช้ ชื่อ นามสกุล หรืออีเมล': 'Username, first name, last name, or email',
+    'ยังไม่เคยเข้าสู่ระบบ': 'Never signed in',
+    'จัดการบัญชี กำหนด Role และจัดการระบบทั้งหมด': 'Manage accounts, roles, and system settings',
+    'สิทธิ์เท่ากับ Administrator โดยซ่อนปุ่มจัดการระบบ': 'Same permissions as Administrator, with the system administration shortcut hidden',
+    'ดู สร้าง แก้ไขเคลม พิมพ์ และ Export Excel': 'View, create, edit, print, and export claims to Excel',
+    'ดูรายการเคลม พิมพ์ และ Export Excel': 'View, print, and export claims to Excel',
+    'เปิดเอกสารเดิม': 'Open existing document', 'กำลังแก้ไขเอกสารเดิม · บันทึกจะอัปเดตเลขที่': 'Editing an existing document · Saving updates document',
+    'แก้ไขล่าสุด': 'Last updated', 'โดย': 'by', 'ผู้สร้างเอกสาร:': 'Created by:',
+    'D คือ Dry · เปลี่ยนเป็น F สำหรับ Fresh ระบบจะเติมเลขลำดับเมื่อบันทึก หรือพิมพ์เลขลำดับเองได้': 'D is for Dry and F is for Fresh. Enter a sequence number or let the system assign one when you save.',
+    'แก้ไขเอกสาร': 'Edit document', 'สร้างเอกสาร': 'Create document',
+    'บันทึกไม่สำเร็จ กรุณาตรวจสอบช่องที่ระบุข้อผิดพลาด': 'Could not save. Review the highlighted fields.',
+    'รายการสินค้า เลื่อนซ้ายและขวาได้': 'Item list, scroll left or right', 'เลื่อนรายการสินค้าแนวนอน': 'Scroll items horizontally',
+    'ดูรายละเอียด WMoS': 'View WMoS details', 'รายละเอียด WMoS': 'WMoS details',
+    'ค้นหาเอกสาร': 'Search documents', 'หน้า': 'Page', 'เลขที่เอกสาร สาขา หรือผู้แจ้งเคลม': 'Document number, branch, or reporter',
+    'อัปเดตข้อมูลอ้างอิงสำหรับฟอร์มเคลม': 'Update reference data for the claim form',
+    'สาขาและสินค้า': 'Stores and items', 'ไฟล์ .xlsb หรือ .xlsx ที่มีชีต Store Master และ Item Master': '.xlsb or .xlsx file with Store Master and Item Master sheets',
+    'อัปโหลดสาขาและสินค้า': 'Upload store and item data', 'สาขา ·': 'stores ·', 'สินค้า': 'items',
+    'ยังไม่มีข้อมูลที่นำเข้าสำเร็จ': 'No master data has been imported yet', 'รายงาน Manhattan WMoS': 'Manhattan WMoS report',
+    'ไฟล์ .xlsx ที่มีชีต Manifest summary เช่น Report_wmos.xlsx': '.xlsx file with a Manifest summary sheet, such as Report_wmos.xlsx',
+    'ไฟล์ Report (.xlsx)': 'Report file (.xlsx)', 'อัปโหลด Report': 'Upload report', 'แถว': 'rows',
+    'ยังไม่มีรายงานที่นำเข้าสำเร็จ': 'No report has been imported yet', 'กำลังอัปโหลด': 'Uploading',
+    'สาขา (Store)': 'Stores', 'สินค้า (Item)': 'Items', 'รายการ': 'records',
+    'ค้นหาด้วยเลข รหัส หรือชื่อสาขา': 'Search by store number, code, or name',
+    'ค้นหาด้วยเลข Item คำอธิบาย หรือ Supplier': 'Search by item number, description, or supplier',
+    'ประเภทสินค้า': 'Item category', 'ทุกประเภท': 'All categories', 'เลขสาขา': 'Store number',
+    'ชื่อภาษาไทย': 'Thai name', 'ไม่พบข้อมูลสาขา': 'No stores found', 'เลข Item': 'Item number',
+    'คำอธิบาย': 'Description', 'ประเภท': 'Category', 'ไม่พบข้อมูลสินค้า': 'No items found',
+    'ความคืบหน้า': 'Progress', 'หมวดข้อมูล': 'Data sections', 'หน้ารายการ': 'Results pages', 'ไม่ระบุ': 'Unspecified',
+    'กลับรายการเคลม': 'Back to claims',
+    'เลือกเอกสารที่บันทึกแล้วเพื่อ Export Excel หรือเปิดหน้าพิมพ์ · แสดงเอกสารทุกสถานะ': 'Select a saved document to export to Excel or print · All statuses are shown',
+    'บันทึกฟอร์มเคลมให้สำเร็จก่อน หรือปรับเงื่อนไขค้นหา': 'Save a claim or adjust the search filters',
+    'พิมพ์': 'Print', 'Print / พิมพ์เอกสาร': 'Print document', '# / สถานะ': '# / Status',
+    'สินค้า / Supplier': 'Item / supplier', 'ไม่มีรายการสินค้า': 'No items', 'สร้างโดย': 'Created by',
+    'เริ่มสร้างเอกสารใหม่ หรือปรับเงื่อนไขการค้นหา': 'Create a claim or adjust the search filters',
+    'มีผู้ใช้อื่นบันทึกเอกสารนี้แล้ว — ยังไม่ได้บันทึกข้อมูลของคุณ': 'Someone else saved this document. Your changes have not been saved.',
+    'ข้อมูลที่คุณกรอกยังคงอยู่ในหน้านี้ เปิดฉบับล่าสุดในแท็บใหม่เพื่อเปรียบเทียบและนำข้อมูลที่ต้องการไปบันทึก': 'Your entries are still on this page. Open the latest version in a new tab to compare and carry over your changes.',
+    'เปิดข้อมูลล่าสุด': 'Open latest version', 'สถานะเอกสาร': 'Document status',
+    'ข้อมูลแนะนำ': 'Suggestions', 'กรอกรหัสสาขาในหมวด 02 ก่อน': 'Enter the branch code in section 02 first',
+    'เลือก Shipment ID ก่อน': 'Select the shipment ID first', 'เลือก POT No. ก่อน': 'Select the POT number first',
+    'กำลังค้นหาข้อมูล…': 'Searching…', 'เลือกเพื่อเติมข้อมูลที่สัมพันธ์กัน · ↑ ↓ และ Enter หรือคลิก': 'Select a suggestion to fill related fields · Use ↑ ↓ and Enter or click',
+    'ไม่พบรายการใน WMoS ตามข้อมูลที่เลือก': 'No WMoS records match your selection',
+    'ไม่พบข้อมูลแนะนำ กรอกข้อมูลเองได้': 'No suggestions found. Enter the details manually.',
+    'ค้นหาไม่สำเร็จ สามารถกรอกข้อมูลเองได้': 'Search failed. Enter the details manually.',
+    'มีข้อมูลที่ยังไม่ได้บันทึก ต้องการออกจากหน้านี้เพื่อพิมพ์เอกสารที่บันทึกไว้หรือไม่?': 'You have unsaved changes. Leave this page to print the saved document?',
+    '— เลือก —': '— Select —', 'ล้างค่าในฟอร์มแล้ว ยังไม่ได้บันทึกลงฐานข้อมูล': 'Form cleared. Changes have not been saved.',
+    'คืนค่าก่อนล้างแล้ว': 'Restored the previous values',
+    'กรุณาเข้าสู่ระบบใหม่ แล้วลองอีกครั้ง': 'Sign in again and retry',
+    'บันทึกไม่สำเร็จ กรุณาตรวจสอบสิทธิ์หรือโหลดหน้าใหม่': 'Could not save. Check your permissions or reload the page.',
+    'เชื่อมต่อไม่สำเร็จ กรุณาโหลดหน้าใหม่เพื่อตรวจสอบสถานะ': 'Connection failed. Reload the page to check the status.',
+    'เลขเอกสารกำลังถูกใช้งาน': 'Document number in use', 'พบเลขเอกสารเดิม': 'Existing document found',
+    'อีกเครื่องหรืออีกเซสชันกำลังกรอกเอกสารเลขนี้ กรุณารอให้ปิดฟอร์มหรือเลือกเลขอื่น': 'This document number is in use in another session. Wait for that form to close or choose a different number.',
+    'เลขนี้มีเอกสารบันทึกไว้แล้ว หากเปิดเอกสารเดิม ข้อมูลที่ยังไม่ได้บันทึกในฟอร์มนี้จะหายไป': 'A saved document has this number. Opening it will discard unsaved changes in this form.',
+    'จองเลขเอกสารสำหรับฟอร์มนี้แล้ว': 'Document number reserved for this form',
+    'ตรวจสอบเลขเอกสารไม่ได้ กรุณาลองอีกครั้ง': 'Could not check the document number. Try again.',
+    'อัปโหลดไม่สำเร็จ': 'Upload failed', 'กำลังนำเข้าข้อมูล': 'Importing data',
+    'ส่งไฟล์ครบแล้ว กำลังตรวจสอบไฟล์': 'File uploaded. Validating its contents…',
+    'อัปโหลดสำเร็จ': 'Upload complete', 'บันทึกข้อมูลเรียบร้อย': 'Data saved',
+    'ระบบไม่ได้ยืนยันผลการนำเข้า กรุณาตรวจข้อมูลล่าสุดก่อนลองอีกครั้ง': 'The import result could not be confirmed. Check the latest data before trying again.',
+    'การเชื่อมต่อขัดข้อง กรุณาตรวจข้อมูลล่าสุดก่อนลองอีกครั้ง': 'Connection interrupted. Check the latest data before trying again.',
+    'กำลังค้นหา WMoS Report…': 'Searching the WMoS report…',
+    'ไม่พบจำนวนจัดส่งใน Report ล่าสุด': 'No shipped quantity found in the latest report',
+    'พบหลายชุด กรุณาตรวจ Shipment ID และ POT No. หรือกรอกข้อมูลเอง': 'Multiple matches found. Check the shipment ID and POT number, or enter the details manually.',
+    'ไม่พบรายการที่ตรงกันใน Report ล่าสุด': 'No matching records found in the latest report',
+    'Report ชุดนี้ยังไม่มี Shipped QTY กรุณาอัปโหลด Report ใหม่': 'This report has no shipped quantity. Upload an updated report.',
+    'ค้นหา Report ไม่สำเร็จ กรุณาลองอีกครั้ง': 'Could not search the report. Try again.',
+    'รหัสผ่านทั้งสองช่องไม่ตรงกัน': 'The passwords do not match',
+    'ไม่สามารถลดสิทธิ์จัดการระบบของบัญชีที่กำลังใช้งานได้': 'You cannot remove administration access from the account you are using.',
+    'ไม่สามารถปิดบัญชีที่กำลังใช้งานได้': 'You cannot deactivate the account you are using.',
+    'ยังไม่ได้กำหนด Role': 'No role assigned',
+    'ใช้ตัวอักษร ตัวเลข จุด ขีดกลาง ขีดล่าง หรือ / โดยไม่เว้นวรรค': 'Use letters, digits, periods, hyphens, underscores, or slashes without spaces.',
+    'ใช้รูปแบบ CLM-ปีเดือน-Dเลขลำดับ หรือ F สำหรับ Fresh เช่น CLM-202611-D1': 'Use CLM-YYYYMM-D followed by a sequence number, or F for Fresh. Example: CLM-202611-D1.',
+    'เลขที่นี้มีอยู่แล้ว กรุณาโหลดเอกสารเดิมก่อนแก้ไข': 'This number already exists. Load the existing document before editing.',
+    'อื่น ๆ (โปรดระบุ)': 'Other (please specify)', 'เลือกเหตุผล': 'Select a reason',
+    'สินค้าส่งขาด': 'Short delivery', 'สินค้าส่งเกิน': 'Overdelivery', 'สินค้าชำรุดจากการขนส่ง': 'Damaged in transit',
+    'ระบุเหตุผลเพิ่มเติมในช่องหมายเหตุ': 'Enter the reason in the remarks field.',
+    'กรอก OPS TYPE ที่ตรงกับ WMoS ก่อนบันทึก': 'Enter the OPS TYPE that matches WMoS before saving.',
+    'กรอกชื่อสินค้าหรือค้นหาจาก Report': 'Enter an item name or look it up in the report.',
+    'รายการสินค้าไม่ตรงกับเอกสาร กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง': 'The item list does not match this document. Reload the page and try again.',
+    'ไฟล์ Excel (.xlsb หรือ .xlsx)': 'Excel file (.xlsb or .xlsx)', 'เลือกไฟล์ .xlsb หรือ .xlsx': 'Select an .xlsb or .xlsx file',
+    'ไฟล์นี้เป็นรายงาน WMoS กรุณาใช้ปุ่มอัปโหลด Report ในการ์ดสีม่วง': 'This is a WMoS report. Use the report upload button in the purple panel.',
+    'ไฟล์ต้องมีทั้งชีต Store Master และ Item Master': 'The file must contain both Store Master and Item Master sheets.',
+    'กำลังตรวจข้อมูลสาขา': 'Validating store data', 'กำลังตรวจข้อมูลสินค้า': 'Validating item data',
+    'อ่านไฟล์ Excel ไม่สำเร็จ กรุณาตรวจสอบไฟล์และลองอีกครั้ง': 'Could not read the Excel file. Check the file and try again.',
+    'กำลังตรวจสอบไฟล์ Excel': 'Validating the Excel file',
+    'ตรวจสอบเสร็จแล้ว กำลังบันทึกสาขาและสินค้า': 'Validation complete. Saving store and item data…',
+    'สถานะไม่ถูกต้อง': 'Invalid status',
+    'สถานะถูกเปลี่ยนโดยผู้ใช้อื่นแล้ว กรุณาโหลดหน้าใหม่': 'Someone else changed the status. Reload the page.',
+    'พบเลขที่เอกสารเดิม โหลดข้อมูลแล้ว กรุณาตรวจสอบและกดบันทึกเพื่ออัปเดตเอกสารเดิม': 'The existing document has been opened. Review it and save to update it.',
+    'เอกสารนี้มีการแก้ไขหลังจากคุณเปิดหน้า ระบบไม่ได้บันทึกทับ ข้อมูลที่คุณกรอกยังอยู่ด้านล่าง กรุณาเปิดข้อมูลล่าสุดเพื่อเปรียบเทียบแล้วแก้ไขจากฉบับล่าสุด': 'This document changed after you opened it. Your entries are still below. Open the latest version to compare and edit it.',
+    'เลขที่เอกสารนี้กำลังถูกใช้งานในเซสชันอื่น ข้อมูลของคุณยังอยู่ในฟอร์ม': 'This document number is in use in another session. Your entries are still in the form.',
+    'เลขที่นี้เพิ่งถูกบันทึกโดยผู้ใช้อื่น กรุณาโหลดเอกสารเดิม': 'Someone else just saved this number. Load the existing document.',
+    'ไฟล์ต้องมีชีต Manifest summary': 'The file must contain a Manifest summary sheet.',
+    'ตรวจหัวตารางแล้ว กำลังอ่านและบันทึกแถวข้อมูล': 'Headers validated. Reading and saving rows…',
+    'Report มีข้อมูลเกิน 400,000 แถว': 'The report exceeds 400,000 rows.',
+    'ไม่พบข้อมูลในชีต Manifest summary': 'No data found in the Manifest summary sheet.',
+    'กำลังยืนยันการบันทึก Report': 'Confirming that the report was saved…',
+    'กำลังตรวจสอบไฟล์ Report': 'Validating the report file',
+    'อ่าน Report ไม่สำเร็จ กรุณาตรวจสอบว่าไฟล์เปิดใน Excel ได้': 'Could not read the report. Check that the file opens in Excel.',
+    'บันทึก Report เรียบร้อย': 'Report saved',
+    'Diff = Shipped QTY (MU) − ST claim · รองรับทศนิยม 3 ตำแหน่ง': 'Diff = Shipped QTY (MU) − ST claim · Up to 3 decimal places',
   };
-  const originals = new WeakMap();
-  const language = () => localStorage.getItem('cdc-language') === 'en' ? 'en' : 'th';
-  function translate(root) {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    const nodes = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode);
-    for (const node of nodes) {
-      const parent = node.parentElement;
-      if (!parent || parent.closest('script, style, textarea, .lookup-popup, [contenteditable="true"]')) continue;
-      const text = node.nodeValue;
-      const key = text.trim();
-      if (translations[key]) {
-        if (!originals.has(node)) originals.set(node, text);
-        if (language() === 'en') node.nodeValue = text.replace(key, translations[key]);
-      }
+  const thaiLabels = {
+    'Export Excel': 'ส่งออก Excel', 'CLAIM DIRECTORY': 'ทะเบียนเอกสารเคลม',
+    'PRINT & EXPORT': 'พิมพ์และส่งออก', 'CLAIM DRY': 'เคลมสินค้า Dry',
+    'WORKSPACE': 'พื้นที่ทำงาน', 'CDC WORKSPACE': 'พื้นที่ทำงาน CDC',
+    'ADMINISTRATOR': 'ผู้ดูแลระบบ', 'Print / พิมพ์เอกสาร': 'พิมพ์เอกสาร',
+    'Role': 'บทบาท', 'Supplier': 'ผู้จัดจำหน่าย', 'Reason': 'เหตุผล',
+  };
+  const dynamicTranslations = [
+    [/^สถานะเอกสาร (.+)$/, 'Document status $1'],
+    [/^เปิด (.+)$/, 'Open $1'],
+    [/^พิมพ์ (.+)$/, 'Print $1'],
+    [/^จัดการฐานข้อมูล (\| .+)$/, 'Manage master data $1'],
+    [/^แก้ไขบัญชี (.+)$/, 'Edit account $1'],
+    [/^บันทึกบัญชี (.+) เรียบร้อยแล้ว$/, 'Account $1 saved'],
+    [/^บันทึก (.+) เรียบร้อยแล้ว$/, 'Document $1 saved'],
+    [/^สร้างโดย (.+)$/, 'Created by $1'],
+    [/^แก้ไขล่าสุด (.+) โดย (.+)$/, 'Last updated $1 by $2'],
+    [/^แก้ไขล่าสุด (.+)$/, 'Last updated $1'],
+    [/^ผู้สร้างเอกสาร: (.+)$/, 'Created by: $1'],
+    [/^กำลังแก้ไขเอกสารเดิม · บันทึกจะอัปเดตเลขที่ (.+)$/, 'Editing an existing document · Saving updates document $1'],
+    [/^หน้า (.+)$/, 'Page $1'],
+    [/^([\d,]+) บัญชี · หน้า (.+)$/, '$1 accounts · Page $2'],
+    [/^กรอก OPS TYPE ก่อนแสดงยอดจัดส่ง \((.+)\)$/, 'Enter OPS TYPE to show the shipped quantity ($1)'],
+    [/^ข้อมูลภายในไฟล์ Excel มีขนาดเกิน (\d+) MB$/, 'The uncompressed Excel file exceeds $1 MB.'],
+    [/^ไฟล์ Excel ต้องมีขนาดไม่เกิน (\d+) MB$/, 'The Excel file must be $1 MB or smaller.'],
+    [/^ชีต (.+) แถว (\d+) มีข้อมูลบังคับหายไปหรือข้อมูลไม่ถูกต้อง$/, 'Sheet $1, row $2: required data is missing or invalid.'],
+    [/^ชีต (.+) แถว (\d+) มีรหัสซ้ำ \((.+)\)$/, 'Sheet $1, row $2: duplicate code ($3).'],
+    [/^ชีต (.+) มีข้อมูลเกิน 150,000 แถว$/, 'Sheet $1 exceeds 150,000 rows.'],
+    [/^ชีต (.+) ไม่มีข้อมูลหรือหัวคอลัมน์ไม่ตรงกับไฟล์ต้นแบบ$/, 'Sheet $1 is empty or its headers do not match the template.'],
+    [/^อัปเดตข้อมูลแล้ว ([\d,]+) สาขา และ ([\d,]+) สินค้า$/, 'Updated $1 stores and $2 items.'],
+    [/^ไม่พบหัวคอลัมน์ (.+)$/, 'Missing column headers: $1'],
+    [/^แถว (\d+) ขาด Shipment ID, Store No\. หรือ Item$/, 'Row $1 is missing Shipment ID, Store No., or Item.'],
+    [/^แถว (\d+) มีรหัสยาวเกินกำหนดหรือมีอักขระไม่ถูกต้อง$/, 'Row $1 contains a code that is too long or has invalid characters.'],
+    [/^แถว (\d+) มีค่า (.+) ที่อ่านไม่ได้$/, 'Row $1 contains an unreadable $2 value.'],
+    [/^ตรวจและบันทึกถึงแถว ([\d,]+)$/, 'Validated and saved through row $1.'],
+    [/^เลือกไฟล์ Report \.xlsx ขนาดไม่เกิน (\d+) MB$/, 'Select a report .xlsx file up to $1 MB.'],
+    [/^อัปโหลด Report สำเร็จ ([\d,]+) แถว$/, 'Report uploaded successfully with $1 rows.'],
+  ];
+  const language = localStorage.getItem('cdc-language') || document.documentElement.lang;
+  const english = language === 'en';
+  const attributes = ['aria-label', 'placeholder', 'title'];
+
+  function translateText(text) {
+    const key = text.trim();
+    const labels = english ? translations : thaiLabels;
+    if (Object.hasOwn(labels, key)) return text.replace(key, () => labels[key]);
+    if (!english) return text;
+    const decorated = key.match(/^(?:(←|＋|\/)\s+)?(.+?)(?:\s+(→|↗))?$/);
+    if (decorated && Object.hasOwn(labels, decorated[2])) {
+      return text.replace(decorated[2], () => labels[decorated[2]]);
+    }
+    for (const [pattern, replacement] of dynamicTranslations) {
+      if (pattern.test(key)) return text.replace(key, () => key.replace(pattern, replacement));
+    }
+    return text;
+  }
+  window.cdcTranslate = translateText;
+
+  function translateNode(node) {
+    if (!node.parentElement || node.parentElement.closest('script, style, textarea, .lookup-option, .wmos-details, .wmos-info-content, [contenteditable="true"], [translate="no"]')) return;
+    const translated = translateText(node.nodeValue);
+    if (translated !== node.nodeValue) node.nodeValue = translated;
+  }
+
+  function translateAttributes(element) {
+    if (element.closest('[translate="no"]')) return;
+    for (const attribute of attributes) {
+      const original = element.getAttribute(attribute);
+      if (!original) continue;
+      const translated = translateText(original);
+      if (translated !== original) element.setAttribute(attribute, translated);
     }
   }
+
+  function translate(root) {
+    if (root.nodeType === Node.TEXT_NODE) {
+      translateNode(root);
+      return;
+    }
+    if (root.nodeType !== Node.ELEMENT_NODE) return;
+    translateAttributes(root);
+    root.querySelectorAll(attributes.map(name => `[${name}]`).join(',')).forEach(translateAttributes);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) translateNode(walker.currentNode);
+  }
   function apply() {
-    document.documentElement.lang = language();
+    document.documentElement.lang = english ? 'en' : 'th';
+    translate(document.head.querySelector('title'));
     translate(document.body);
     document.querySelectorAll('.language-toggle').forEach(button => {
       button.innerHTML = '<svg class="language-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 6 6m-7-1 6-6 2-3M2 5h12M7 2h1m6 20 5-11 5 11m-8-4h6"/></svg><span class="language-current"></span><span class="language-divider" aria-hidden="true"></span><span class="language-next"></span>';
-      button.querySelector('.language-current').textContent = language() === 'en' ? 'EN' : 'TH';
-      button.querySelector('.language-next').textContent = language() === 'en' ? 'TH' : 'EN';
-      button.setAttribute('aria-label', language() === 'en' ? 'Switch to Thai' : 'เปลี่ยนเป็นภาษาอังกฤษ');
+      button.querySelector('.language-current').textContent = english ? 'EN' : 'TH';
+      button.querySelector('.language-next').textContent = english ? 'TH' : 'EN';
+      button.setAttribute('aria-label', english ? 'Switch to Thai' : 'เปลี่ยนเป็นภาษาอังกฤษ');
     });
   }
+  function saveLanguage(value) {
+    document.cookie = `django_language=${value}; path=/; max-age=31536000; samesite=lax`;
+  }
+  saveLanguage(english ? 'en' : 'th');
   document.querySelectorAll('.language-toggle').forEach(button => button.addEventListener('click', () => {
-    localStorage.setItem('cdc-language', language() === 'en' ? 'th' : 'en');
+    const next = english ? 'th' : 'en';
+    localStorage.setItem('cdc-language', next);
+    saveLanguage(next);
     window.location.reload();
   }));
   document.querySelectorAll('.language-toggle').forEach(button => {
@@ -82,8 +264,8 @@
       themeButton.innerHTML = dark
         ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
         : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.05A9 9 0 0 1 10.95 3.1 9 9 0 1 0 20.9 13.05Z"/></svg>';
-      themeButton.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-      themeButton.title = dark ? (language() === 'en' ? 'Light theme' : 'ธีมสว่าง') : (language() === 'en' ? 'Dark theme' : 'ธีมมืด');
+      themeButton.title = dark ? (english ? 'Light theme' : 'ธีมสว่าง') : (english ? 'Dark theme' : 'ธีมมืด');
+      themeButton.setAttribute('aria-label', themeButton.title);
     };
     themeButton.addEventListener('click', () => {
       const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -96,7 +278,10 @@
   });
   apply();
   new MutationObserver(records => {
-    if (language() !== 'en') return;
-    for (const record of records) for (const node of record.addedNodes) if (node.nodeType === Node.ELEMENT_NODE) translate(node);
-  }).observe(document.body, { childList: true, subtree: true });
+    for (const record of records) {
+      if (record.type === 'attributes') translateAttributes(record.target);
+      if (record.type === 'characterData') translateNode(record.target);
+      for (const node of record.addedNodes) translate(node);
+    }
+  }).observe(document.body, { childList: true, characterData: true, attributeFilter: attributes, subtree: true });
 })();

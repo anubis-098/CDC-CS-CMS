@@ -24,8 +24,8 @@ class MasterDataTests(TestCase):
         stores.append(['Store\nNo.', 'Store Code', 'Store Name', 'ชื่อไทย'])
         stores.append([1, 88001, 'Ladprao', 'ลาดพร้าว'])
         items = book.create_sheet('Item Master ')
-        items.append(['Item', 'Description ', 'Supplier Name', 'Merch Type'])
-        items.append([item_code, 'Product', 'Supplier', '1 - Food'])
+        items.append(['Item', 'Description ', 'Supplier Name', 'Merch Type', 'Supp No.', 'GTIN/Non-GTIN'])
+        items.append([item_code, 'Product', 'Supplier', '1 - Food', '095379', 'GTIN'])
         if duplicate:
             items.append([item_code, 'Duplicate', None])
         else:
@@ -38,6 +38,8 @@ class MasterDataTests(TestCase):
         self.assertRedirects(self.client.post(self.url, {'workbook': self.workbook()}), self.url)
         self.assertRedirects(self.client.post(self.url, {'workbook': self.workbook(100010)}), self.url)
         self.assertEqual(list(ProductMaster.objects.values_list('code', flat=True)), ['100010'])
+        product = ProductMaster.objects.get(code='100010')
+        self.assertEqual((product.supplier_code, product.gtin_type), ('095379', 'GTIN'))
         ProductMaster.objects.create(code='200001', name='Other product', category='2 - Non-Food')
         items = self.client.get(self.url, {'category': '1 - Food'})
         self.assertContains(items, '100010')
