@@ -32,15 +32,15 @@ Invoke-Docker compose exec -T web python manage.py test
 $ready = $false
 for ($attempt = 0; $attempt -lt 20; $attempt++) {
     try {
-        # -k: the certificate comes from Caddy's internal CA, which this check need not trust.
-        $status = & curl.exe -ks -o NUL -w '%{http_code}' --max-time 5 'https://localhost:8086/accounts/login/'
-        if ($status -eq '200') { $ready = $true; break }
-    } catch {}
-    Start-Sleep -Seconds 2
+        $response = Invoke-WebRequest 'http://localhost:8086/accounts/login/' -UseBasicParsing -TimeoutSec 5
+        if ($response.StatusCode -eq 200) { $ready = $true; break }
+    } catch {
+        Start-Sleep -Seconds 2
+    }
 }
 if (-not $ready) {
-    Invoke-Docker compose logs --tail 60 web https
-    throw 'The login page did not become ready on https://localhost:8086.'
+    Invoke-Docker compose logs --tail 60 web
+    throw 'The login page did not become ready on http://localhost:8086.'
 }
-Write-Host 'Ready: https://localhost:8086' -ForegroundColor Green
+Write-Host 'Ready: http://localhost:8086 (LAN: http://10.84.185.1:8086)' -ForegroundColor Green
 Write-Host 'Create your first login account with: docker compose exec web python manage.py createsuperuser'

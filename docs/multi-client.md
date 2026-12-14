@@ -12,9 +12,9 @@ docker compose exec web python manage.py test
 
 ตั้งค่าเริ่มต้นเป็น Gunicorn 2 workers × 4 threads รองรับงาน HTTP พร้อมกันได้ 8 threads สำหรับเริ่มใช้งานทีมประมาณ 6 คน จำนวนนี้ไม่ใช่ผล benchmark ความเร็วจริงขึ้นกับเครื่อง server และฐานข้อมูล
 
-เปิดพอร์ต 8086 (HTTPS) ผ่านทุก interface โดย `WEB_BIND_ADDRESS=0.0.0.0` ตั้ง `DJANGO_ALLOWED_HOSTS` ใน `.env` ให้มี IP หรือชื่อ host ของ server โดยไม่ใส่ port และใส่ชื่อ/IP เดียวกันใน `HTTPS_SITES` (เช่น `localhost, 10.84.184.84`) และ `HTTPS_DEFAULT_SNI` เป็น IP ที่ผู้ใช้เปิด ไม่ใช้ wildcard ฐานข้อมูลไม่มีพอร์ตเปิดสู่ client
+เปิดพอร์ต 8086 (HTTP) ผ่านทุก interface โดย `WEB_BIND_ADDRESS=0.0.0.0` ตั้ง `DJANGO_ALLOWED_HOSTS` ใน `.env` ให้มี IP หรือชื่อ host ของ server โดยไม่ใส่ port ไม่ใช้ wildcard ฐานข้อมูลไม่มีพอร์ตเปิดสู่ client
 
-IP Wi-Fi ที่ตรวจพบวันที่ 10 พ.ย. 2026 คือ `10.84.184.84` เพิ่มใน `.env` แล้ว เครื่องอื่นในเครือข่ายเปิด `https://10.84.184.84:8086` ได้เมื่อ routing/firewall อนุญาต หาก IP เปลี่ยนต้องแก้ allowed hosts และสร้าง container ใหม่ แนะนำจอง IP ของ server ให้คงที่ หากยังเข้าไม่ได้ให้ฝ่าย IT อนุญาต TCP 8086 จากเครือข่ายทีมเคลมตามนโยบายบริษัท ไม่จำเป็นต้องเปิดพอร์ต PostgreSQL
+Server ใช้ IP `10.84.185.1` ตั้ง `DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,10.84.185.1` ใน `.env` ของ server แล้วเครื่องอื่นในเครือข่ายเปิด `http://10.84.185.1:8086` ได้เมื่อ routing/firewall อนุญาต หาก IP เปลี่ยนต้องแก้ allowed hosts และสร้าง container ใหม่ แนะนำจอง IP ของ server ให้คงที่ หากยังเข้าไม่ได้ให้ฝ่าย IT อนุญาต TCP 8086 จากเครือข่ายทีมเคลมตามนโยบายบริษัท ไม่จำเป็นต้องเปิดพอร์ต PostgreSQL
 
 ## การป้องกันข้อมูลชนกัน
 

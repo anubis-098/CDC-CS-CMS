@@ -85,8 +85,8 @@ LOGIN_LOCKOUT_SECONDS = int(os.getenv('DJANGO_LOGIN_LOCKOUT_SECONDS', '900'))
 # Only trust X-Forwarded-For when a reverse proxy in front of the app sets it.
 TRUST_X_FORWARDED_FOR = env_bool('DJANGO_TRUST_X_FORWARDED_FOR')
 
-# Set DJANGO_HTTPS=1 when users reach the app over HTTPS through a reverse proxy.
-# compose.yaml sets it for the bundled Caddy proxy.
+# The default deployment is plain HTTP on the LAN. Set DJANGO_HTTPS=1 only if users
+# reach the app over HTTPS through a reverse proxy, or browsers drop the session cookie.
 # Leave it off for plain-HTTP LAN access, or browsers will drop the session cookie.
 if env_bool('DJANGO_HTTPS'):
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')

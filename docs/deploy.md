@@ -18,29 +18,20 @@ docker compose up -d --build
 docker compose exec web python manage.py createsuperuser
 ```
 
-Open https://localhost:8086 on the server, or `https://<server-ip>:8086` from the LAN.
+Open http://10.84.185.1:8086 from the LAN, or http://localhost:8086 on the server itself.
 
-## HTTPS (port 8086)
+## Network access (plain HTTP)
 
-The `https` service (Caddy) is the only published port. It serves HTTPS on host port 8086 and forwards to the Django `web` service, which is not published. `compose.yaml` sets `DJANGO_HTTPS=1`, so session and CSRF cookies are sent only over HTTPS. Plain `http://` on port 8086 is refused.
-
-List every name or IP that users type in `.env`, and add the same values (without port) to `DJANGO_ALLOWED_HOSTS`:
+The app is served over plain HTTP on port 8086 for use inside the office LAN. On the server, set in `.env`:
 
 ```bash
-HTTPS_SITES=localhost, 10.84.184.84
-HTTPS_DEFAULT_SNI=10.84.184.84
-DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,10.84.184.84
+WEB_BIND_ADDRESS=0.0.0.0
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,10.84.185.1
+DJANGO_HTTPS=0
+DJANGO_TRUST_X_FORWARDED_FOR=0
 ```
 
-`HTTPS_DEFAULT_SNI` picks the certificate for browsers that connect by IP address. Run `docker compose up -d` after changing these.
-
-Caddy signs the certificate with its own internal CA, so browsers warn until the CA root is trusted. Export the root and install it on each client as a trusted root certificate (Windows: double-click the file, *Install Certificate* → *Local Machine* → *Trusted Root Certification Authorities*):
-
-```bash
-docker compose cp https:/data/caddy/pki/authorities/local/root.crt ./cdc-claims-root.crt
-```
-
-The CA is kept in the `caddy_data` volume, so the root stays the same across restarts and rebuilds. HSTS is off by default; set `DJANGO_HSTS_SECONDS` only after every client trusts the certificate.
+Allow TCP 8086 in the server firewall (for example `sudo ufw allow from 10.84.0.0/16 to any port 8086 proto tcp`, adjusted to the team's network). Passwords and sessions travel unencrypted, so do not expose port 8086 to the internet. To publish the site outside the LAN, put an HTTPS reverse proxy in front and set `DJANGO_HTTPS=1` (and `DJANGO_TRUST_X_FORWARDED_FOR=1` if the proxy sets that header).
 
 ## Updating
 
@@ -75,6 +66,6 @@ Copy `backups/` to another machine or storage regularly, and test a restore on a
 
 ## Logs
 
-Application logs, including imports and sign-in lockouts, go to the container output: `docker compose logs -f web` (HTTPS proxy: `docker compose logs -f https`). Set `DJANGO_LOG_LEVEL=DEBUG` in `.env` for more detail.
+Application logs, including imports and sign-in lockouts, go to the container output: `docker compose logs -f web`. Set `DJANGO_LOG_LEVEL=DEBUG` in `.env` for more detail.
 
 New installations start with an empty database. Git does not transfer claim records or accounts from another machine. PostgreSQL data persists in the Compose volume. Do not run `docker compose down -v` if you want to keep it.

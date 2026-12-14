@@ -13,7 +13,7 @@ docker compose up --build -d
 docker compose exec web python manage.py createsuperuser
 ```
 
-เปิด https://localhost:8086 แล้วใช้บัญชีที่สร้าง (HTTPS ผ่าน Caddy ใน Docker ใช้ใบรับรองจาก CA ภายในของ Caddy ครั้งแรก browser จะเตือนจนกว่าจะติดตั้ง root certificate ตาม [docs/deploy.md](docs/deploy.md)) ระบบจะ migrate ฐานข้อมูลก่อนเริ่ม web และไม่สร้างบัญชีหรือข้อมูลตัวอย่างโดยอัตโนมัติ ฐานข้อมูลอยู่ใน volume `postgres_data` ไม่เปิดพอร์ต PostgreSQL สู่ภายนอก ค่าเริ่มต้นของเว็บผูกกับ localhost
+เปิด http://localhost:8086 บน server หรือ http://10.84.185.1:8086 จากเครื่องอื่นใน LAN แล้วใช้บัญชีที่สร้าง ระบบจะ migrate ฐานข้อมูลก่อนเริ่ม web และไม่สร้างบัญชีหรือข้อมูลตัวอย่างโดยอัตโนมัติ ฐานข้อมูลอยู่ใน volume `postgres_data` ไม่เปิดพอร์ต PostgreSQL สู่ภายนอก
 
 ## หน้าจอและขอบเขตที่ทำแล้ว
 
@@ -73,8 +73,7 @@ claims/
 templates/               Layout, Dashboard, list, form, login
 static/                  CJ-inspired CSS และ dynamic item rows
 Dockerfile               Python application image
-compose.yaml             db → migration job → web → https (Caddy, พอร์ต 8086)
-deploy/Caddyfile         ตั้งค่า HTTPS reverse proxy
+compose.yaml             db → migration job → web (HTTP พอร์ต 8086)
 .env.example             ตัวอย่าง environment configuration
 scripts/                 สำรองและกู้คืนฐานข้อมูล (backup.sh, restore.sh, backup.ps1)
 .github/workflows/       CI รัน tests บน PostgreSQL ทุก push/PR
@@ -99,7 +98,7 @@ GitHub Actions (`.github/workflows/tests.yml`) รันคำสั่ง check
 
 นี่เป็นโครงระบบเริ่มต้น ยังไม่มีขั้นอนุมัติบังคับตามบทบาท: ช่องผู้อนุมัติเป็นข้อมูลอ้างอิงและผู้มีสิทธิ์แก้ไขเลือกสถานะได้ ยังไม่มีไฟล์แนบหรืออีเมลแจ้งเตือน รายงาน Excel ใช้ชีต Night Run Complete ตามไฟล์ตัวอย่าง หนึ่งสินค้าต่อหนึ่งแถว พร้อมแหล่งข้อมูลในแถว 4 และหัวตารางในแถว 5 ช่องที่ยังไม่มีข้อมูลตรงกับรายงานจะเว้นว่าง อัปโหลด Master Data อีกครั้งหลัง migrate เพื่อเติมรหัส Supplier และ GTIN/Non-GTIN จาก Item Master ที่มีคอลัมน์เหล่านี้
 
-Docker Compose เปิดเว็บผ่าน HTTPS ที่พอร์ต 8086 โดย Caddy (service `https`) และตั้ง `DJANGO_HTTPS=1` ให้ cookie เป็นแบบ secure อัตโนมัติ ก่อนเปิดใช้งานผ่านเครือข่ายจริง ให้กำหนด `HTTPS_SITES`/`DJANGO_ALLOWED_HOSTS` และนโยบายสิทธิ์ตามสาขา สำรองฐานข้อมูลด้วย `scripts/backup.sh` และทดสอบกู้คืนด้วย `scripts/restore.sh` (ดู [docs/deploy.md](docs/deploy.md)) ไม่ใช้ `docker compose down -v` หากต้องการเก็บฐานข้อมูล
+ระบบเปิดผ่าน HTTP ธรรมดาที่พอร์ต 8086 สำหรับใช้ใน LAN ของออฟฟิศ รหัสผ่านและ session จึงไม่ถูกเข้ารหัสระหว่างทาง ห้ามเปิดพอร์ตนี้ออกอินเทอร์เน็ต หากต้องเปิดจากภายนอกให้เพิ่ม HTTPS reverse proxy แล้วตั้ง `DJANGO_HTTPS=1` กำหนด `DJANGO_ALLOWED_HOSTS` และนโยบายสิทธิ์ตามสาขา สำรองฐานข้อมูลด้วย `scripts/backup.sh` และทดสอบกู้คืนด้วย `scripts/restore.sh` (ดู [docs/deploy.md](docs/deploy.md)) ไม่ใช้ `docker compose down -v` หากต้องการเก็บฐานข้อมูล
 
 
 ## ใช้งานหลาย client
