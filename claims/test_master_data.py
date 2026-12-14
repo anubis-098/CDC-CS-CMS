@@ -12,7 +12,7 @@ from .models import MasterImport, ProductMaster, StoreMaster
 class MasterDataTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user('officer')
-        self.user.user_permissions.add(Permission.objects.get(codename='add_claim'))
+        self.user.user_permissions.add(*Permission.objects.filter(codename__in=['add_claim', 'manage_master_data']))
         self.client.force_login(self.user)
         self.url = reverse('master_data')
 

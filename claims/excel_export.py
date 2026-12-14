@@ -1,3 +1,4 @@
+from copy import copy
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from itertools import islice
@@ -5,8 +6,10 @@ from pathlib import Path
 
 from django.db.models.functions import Lower
 from django.utils import timezone
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
+from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+from openpyxl.utils import get_column_letter
 
 from .master_data import store_number
 from .models import ProductMaster, StoreMaster
@@ -15,6 +18,9 @@ from .wmos import single_report_value
 
 REPORT_TEMPLATE = Path(__file__).with_name('report_template.xlsx')
 REPORT_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+HEADER_ROWS = 5
+DATA_STYLE_ROW = 6
+STYLE_ATTRIBUTES = ('font', 'fill', 'border', 'alignment', 'number_format', 'protection')
 
 
 def report_date(value):
@@ -78,11 +84,53 @@ def report_row(claim, item, store, product):
     }
 
 
+def styled_cell(sheet, source, value):
+    cell = WriteOnlyCell(sheet, value=value)
+    for name in STYLE_ATTRIBUTES:
+        setattr(cell, name, copy(getattr(source, name)))
+    return cell
+
+
+def report_sheet(workbook):
+    """Create a streaming sheet that copies the template's layout and header rows."""
+    template = load_workbook(REPORT_TEMPLATE).active
+    sheet = workbook.create_sheet(template.title)
+    sheet.sheet_properties.tabColor = copy(template.sheet_properties.tabColor)
+    sheet.sheet_view.zoomScale = template.sheet_view.zoomScale
+    sheet.sheet_format = copy(template.sheet_format)
+    for letter, dimension in template.column_dimensions.items():
+        sheet.column_dimensions[letter].width = dimension.width
+        sheet.column_dimensions[letter].hidden = dimension.hidden
+    for number in range(1, HEADER_ROWS + 1):
+        if template.row_dimensions[number].height:
+            sheet.row_dimensions[number].height = template.row_dimensions[number].height
+    columns = template.max_column
+    header = [[styled_cell(sheet, template.cell(row, column), template.cell(row, column).value)
+               for column in range(1, columns + 1)] for row in range(1, HEADER_ROWS + 1)]
+    data_styles = [template.cell(DATA_STYLE_ROW, column) for column in range(1, columns + 1)]
+    return sheet, header, data_styles
+
+
+def report_value(value):
+    if isinstance(value, str):
+        # Plain strings stay text: write-only cells never treat them as formulas.
+        return ILLEGAL_CHARACTERS_RE.sub('', value) or None
+    return value
+
+
+def data_cell(sheet, style, value):
+    cell = styled_cell(sheet, style, report_value(value))
+    if isinstance(cell.value, str):
+        cell.data_type = 's'
+    return cell
+
+
 def write_report(output, claims):
-    workbook = load_workbook(REPORT_TEMPLATE)
-    sheet = workbook.active
-    row_styles = [cell._style for cell in sheet[6]]
-    row = 5
+    workbook = Workbook(write_only=True)
+    sheet, header, data_styles = report_sheet(workbook)
+    for row in header:
+        sheet.append(row)
+    last_row = HEADER_ROWS
     claims = iter(claims)
     while batch := list(islice(claims, 500)):
         codes = {claim.branch.lower() for claim in batch}
@@ -99,16 +147,9 @@ def write_report(output, claims):
             for item in group or (None,):
                 product = products.get(item.item_code.lower()) if item else None
                 values = report_row(claim, item, store, product)
-                row += 1
-                for column, style in enumerate(row_styles, 1):
-                    cell = sheet.cell(row, column)
-                    cell._style = style
-                    value = values.get(column)
-                    if isinstance(value, str):
-                        cell.value = ILLEGAL_CHARACTERS_RE.sub('', value) or None
-                        if cell.value is not None:
-                            cell.data_type = 's'
-                    else:
-                        cell.value = value
-    sheet.auto_filter.ref = f'A5:AF{row}'
+                sheet.append([data_cell(sheet, style, values.get(column))
+                              for column, style in enumerate(data_styles, 1)])
+                last_row += 1
+    # Write-only sheets emit the filter after the rows, so the final range is known here.
+    sheet.auto_filter.ref = f'A{HEADER_ROWS}:{get_column_letter(len(data_styles))}{last_row}'
     workbook.save(output)

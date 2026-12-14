@@ -10,3 +10,6 @@ __pycache__/
 *.pyc
 staticfiles/
 *.sqlite3
+
+# Real operational workbooks used for local testing; never publish them.
+example/

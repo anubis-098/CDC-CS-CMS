@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin, GroupAdmin
 from django.contrib.auth.models import User, Group
-from .models import Claim, ClaimItem
+from .models import Claim, ClaimHistory, ClaimItem
 
 
 class AdministratorOnly:
@@ -38,13 +38,20 @@ class ItemInline(admin.TabularInline):
     model = ClaimItem
     extra = 0
 
+
+class HistoryInline(admin.TabularInline):
+    model = ClaimHistory
+    extra = 0
+    fields = ['created_at', 'user', 'action', 'changes']
+    readonly_fields = fields
+
 @admin.register(Claim)
 class ClaimAdmin(admin.ModelAdmin):
     list_display = ['number', 'document_date', 'branch', 'warehouse', 'status']
     list_filter = ['status', 'warehouse']
     search_fields = ['number', 'branch', 'reporter']
     readonly_fields = ['number', 'created_by', 'updated_by', 'created_at', 'updated_at']
-    inlines = [ItemInline]
+    inlines = [ItemInline, HistoryInline]
 
     # All claim writes go through the version-checked application form.
     def has_add_permission(self, request):

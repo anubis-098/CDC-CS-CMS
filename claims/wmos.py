@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from xml.etree.ElementTree import ParseError
@@ -8,6 +9,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
 from django.http import JsonResponse
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
@@ -18,7 +20,11 @@ from .master_data import (
     check_workbook_size, store_number, upload_result,
 )
 from .models import ProductMaster, StoreMaster, WmosImport, WmosReportRow
-from .upload_progress import track_upload
+from .upload_progress import MANAGE_PERMISSION, start_background_import, track_upload, wants_background
+
+logger = logging.getLogger(__name__)
+READ_ERRORS = (ValueError, OSError, KeyError, BadZipFile, ParseError)
+READ_ERROR_MESSAGE = 'อ่าน Report ไม่สำเร็จ กรุณาตรวจสอบว่าไฟล์เปิดใน Excel ได้'
 
 
 KEY_COLUMNS = {
@@ -124,8 +130,9 @@ def report_batches(upload, update=None):
 
 
 @transaction.atomic
-def replace_report(upload, user, update=None):
-    latest, _ = WmosImport.objects.update_or_create(pk=1, defaults={'filename': upload.name, 'uploaded_by': user})
+def replace_report(upload, user, update=None, filename=None):
+    filename = filename or upload.name
+    latest, _ = WmosImport.objects.update_or_create(pk=1, defaults={'filename': filename, 'uploaded_by': user})
     WmosReportRow.objects.all().delete()
     count = 0
     for batch in report_batches(upload, update):
@@ -137,16 +144,34 @@ def replace_report(upload, user, update=None):
     latest.save(update_fields=['row_count'])
     if update:
         update(99, 'กำลังยืนยันการบันทึก Report')
+    logger.info('WMoS report replaced from %s by %s: %s rows', filename, user, count)
     return count
 
 
+def import_report_file(path, filename, user, update):
+    try:
+        with open(path, 'rb') as report:
+            count = replace_report(report, user, update, filename=filename)
+    except WorkbookError:
+        raise
+    except READ_ERRORS as error:
+        raise WorkbookError(READ_ERROR_MESSAGE) from error
+    return f'อัปโหลด Report สำเร็จ {count:,} แถว'
+
+
 @login_required
-@permission_required('claims.add_claim', raise_exception=True)
+@permission_required(MANAGE_PERMISSION, raise_exception=True)
 @require_POST
 def upload_report(request):
     upload = request.FILES.get('report')
     if not upload or not upload.name.lower().endswith('.xlsx') or upload.size > MAX_UPLOAD_BYTES:
         error_message = f'เลือกไฟล์ Report .xlsx ขนาดไม่เกิน {MAX_UPLOAD_MB} MB'
+    elif wants_background(request):
+        user = request.user
+        return start_background_import(
+            request, upload, lambda path, filename, update: import_report_file(path, filename, user, update),
+            reverse('master_data'), WorkbookError,
+        )
     else:
         update = track_upload(request)
         update(0, 'กำลังตรวจสอบไฟล์ Report')
@@ -154,8 +179,8 @@ def upload_report(request):
             count = replace_report(upload, request.user, update)
         except WorkbookError as error:
             error_message = str(error)
-        except (ValueError, OSError, KeyError, BadZipFile, ParseError):
-            error_message = 'อ่าน Report ไม่สำเร็จ กรุณาตรวจสอบว่าไฟล์เปิดใน Excel ได้'
+        except READ_ERRORS:
+            error_message = READ_ERROR_MESSAGE
         else:
             update(100, 'บันทึก Report เรียบร้อย')
             return upload_result(request, f'อัปโหลด Report สำเร็จ {count:,} แถว', success=True)

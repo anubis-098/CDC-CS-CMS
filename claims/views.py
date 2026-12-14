@@ -1,7 +1,7 @@
 import csv
-from datetime import timedelta
-from io import BytesIO
 import re
+from datetime import timedelta
+from tempfile import TemporaryFile
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
@@ -17,6 +17,7 @@ from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.utils.dateparse import parse_datetime
 from django.shortcuts import get_object_or_404, redirect, render
+from . import history
 from .forms import ClaimForm, ItemFormSet
 from .models import Claim, DocumentReservation, claim_number_prefix
 from .csv_export import write_claims
@@ -100,17 +101,26 @@ def claim_status(request, pk):
         if claim.status != previous or not matches_version(request.POST.get('version'), claim):
             return JsonResponse({'error': 'สถานะถูกเปลี่ยนโดยผู้ใช้อื่นแล้ว กรุณาโหลดหน้าใหม่'}, status=409)
         if claim.status != status:
+            change = {'field': 'status', 'item': '', 'kind': 'changed', 'old': claim.get_status_display(), 'new': allowed[status]}
             claim.status = status
             claim.updated_by = request.user
             claim.save(update_fields=['status', 'updated_by', 'updated_at'])
+            history.record(claim, request.user, 'status', [change])
     return JsonResponse({'status': claim.status, 'label': claim.get_status_display(), 'version': claim.updated_at.isoformat()})
 
 
 @login_required
-@transaction.atomic
 def claim_edit(request, pk=None):
     if not request.user.has_perm('claims.change_claim' if pk else 'claims.add_claim'):
         raise PermissionDenied
+    if request.method != 'POST':
+        return edit_claim(request, pk)
+    # Number locks and row locks below last until this transaction ends.
+    with transaction.atomic():
+        return edit_claim(request, pk)
+
+
+def edit_claim(request, pk):
     reservation_conflict = False
     existing = None
     if request.method == 'POST':
@@ -129,6 +139,7 @@ def claim_edit(request, pk=None):
     instance = get_object_or_404(queryset, pk=pk) if pk else Claim()
     version = request.POST.get('version', '') if request.method == 'POST' else (instance.updated_at.isoformat() if pk else '')
     conflict = bool(pk and request.method == 'POST' and not matches_version(version, instance))
+    before = history.snapshot(instance) if request.method == 'POST' else None
     form = ClaimForm(request.POST or None, instance=instance)
     branch = request.POST.get('branch', '').strip() if request.method == 'POST' else instance.branch
     items = ItemFormSet(request.POST or None, instance=instance, prefix='items', form_kwargs={
@@ -155,6 +166,8 @@ def claim_edit(request, pk=None):
                     claim.save()
                     items.instance = claim
                     items.save()
+                    history.record(claim, request.user, 'update' if pk else 'create',
+                                   history.changes_since(before, claim) if pk else [])
                     DocumentReservation.objects.filter(number=claim.number, owner=reservation_owner(request)).delete()
             except IntegrityError:
                 if not pk and Claim.objects.filter(number=form.cleaned_data['document_number']).exists():
@@ -165,7 +178,12 @@ def claim_edit(request, pk=None):
                 messages.success(request, f'บันทึก {claim.number} เรียบร้อยแล้ว')
                 return redirect('claim_edit', pk=claim.pk)
     fields = list(form)
-    return render(request, 'claims/form.html', {'form': form, 'items': items, 'claim': instance, 'version': version, 'conflict': conflict, 'reservation_conflict': reservation_conflict, 'meta_fields': fields[:3], 'claim_fields': fields[3:16], 'transport_fields': fields[16:]}, status=409 if conflict or reservation_conflict else 200)
+    return render(request, 'claims/form.html', {
+        'form': form, 'items': items, 'claim': instance, 'version': version,
+        'conflict': conflict, 'reservation_conflict': reservation_conflict,
+        'meta_fields': fields[:3], 'claim_fields': fields[3:16], 'transport_fields': fields[16:],
+        'history': history.entries(instance) if instance.pk else [],
+    }, status=409 if conflict or reservation_conflict else 200)
 
 
 @never_cache
@@ -206,7 +224,6 @@ def document_reservation(request):
 @login_required
 @require_GET
 def find_document(request):
-    from django.core.exceptions import PermissionDenied
     if not (request.user.has_perm('claims.add_claim') or request.user.has_perm('claims.change_claim')):
         raise PermissionDenied
     number = request.GET.get('number', '').strip()
@@ -246,7 +263,8 @@ def export_excel(request, pk=None):
         claim = get_object_or_404(Claim, pk=pk)
         claims = Claim.objects.filter(pk=pk).select_related('created_by')
         filename = f"{re.sub(r'[^A-Za-z0-9_.-]', '_', claim.number)}.xlsx"
-    output = BytesIO()
+    # Spool the workbook to disk; FileResponse closes the file when the download ends.
+    output = TemporaryFile()
     write_report(output, claims.prefetch_related('items').iterator(chunk_size=500))
     output.seek(0)
     return FileResponse(output, as_attachment=True, filename=filename, content_type=REPORT_CONTENT_TYPE)

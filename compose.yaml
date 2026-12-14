@@ -20,9 +20,10 @@ services:
   web:
     build: .
     env_file: .env
-    ports:
-      - "${WEB_BIND_ADDRESS:-0.0.0.0}:8085:8000"
-    command: sh -c "python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --threads 4 --timeout 240 --access-logfile -"
+    # Only the HTTPS proxy is published; it forwards to this service inside the network.
+    environment:
+      DJANGO_HTTPS: "1"
+      DJANGO_TRUST_X_FORWARDED_FOR: "1"
     depends_on:
       init:
         condition: service_completed_successfully
@@ -33,5 +34,22 @@ services:
       start_period: 30s
       retries: 5
     restart: unless-stopped
+  https:
+    image: caddy:2-alpine
+    environment:
+      HTTPS_SITES: ${HTTPS_SITES:-localhost}
+      HTTPS_DEFAULT_SNI: ${HTTPS_DEFAULT_SNI:-localhost}
+    ports:
+      - "${WEB_BIND_ADDRESS:-0.0.0.0}:8086:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
 volumes:
   postgres_data:
+  caddy_data:
+  caddy_config:

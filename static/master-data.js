@@ -39,6 +39,14 @@
       setProgress(0);
       dialog.showModal();
 
+      function succeed(url) {
+        processing = false;
+        setProgress(100);
+        title.textContent = 'อัปโหลดสำเร็จ';
+        status.textContent = 'บันทึกข้อมูลเรียบร้อย';
+        setTimeout(() => window.location.assign(url), 400);
+      }
+
       function fail(message) {
         processing = false;
         uploading = false;
@@ -54,13 +62,22 @@
           const response = await fetch(progressUrl, { cache: 'no-store' });
           if (response.ok && processing) {
             const update = await response.json();
+            // The server imports in the background and reports the outcome here.
+            if (processing && update.state === 'done') {
+              succeed(update.url);
+              return;
+            }
+            if (processing && update.state === 'error') {
+              fail(update.message);
+              return;
+            }
             if (processing && Number.isInteger(update.percent)) {
               setProgress(update.percent);
               status.textContent = update.message;
             }
           }
         } catch {
-          // The import request still reports its final result.
+          // Keep polling: a brief network error should not stop tracking the import.
         }
         if (processing) setTimeout(pollProgress, 750);
       }
@@ -76,12 +93,16 @@
         pollProgress();
       });
       request.addEventListener('load', () => {
+        if (request.status === 202) {
+          // Accepted: keep polling until the background import finishes.
+          if (!processing) {
+            processing = true;
+            pollProgress();
+          }
+          return;
+        }
         if (request.status >= 200 && request.status < 300 && request.response?.url) {
-          processing = false;
-          setProgress(100);
-          title.textContent = 'อัปโหลดสำเร็จ';
-          status.textContent = 'บันทึกข้อมูลเรียบร้อย';
-          setTimeout(() => window.location.assign(request.response.url), 400);
+          succeed(request.response.url);
           return;
         }
         fail(request.response?.error || 'ระบบไม่ได้ยืนยันผลการนำเข้า กรุณาตรวจข้อมูลล่าสุดก่อนลองอีกครั้ง');

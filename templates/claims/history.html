@@ -1,0 +1,34 @@
+{% if claim.pk %}
+<section class="panel claim-history">
+  <details>
+    <summary><h2>ประวัติการแก้ไข <span class="count">{{ history|length }}</span></h2></summary>
+    {% if history %}
+      <ol class="claim-history-list">
+        {% for entry in history %}
+          <li>
+            <div class="claim-history-meta">
+              <strong>{{ entry.get_action_display }}</strong>
+              <span>{{ entry.created_at|date:'d/m/Y H:i:s' }}</span>
+              <span translate="no">{{ entry.user.get_full_name|default:entry.user.username }}</span>
+            </div>
+            {% if entry.changes %}
+              <ul>
+                {% for change in entry.changes %}
+                  <li>
+                    {% if change.item %}<span translate="no">{{ change.item }}</span> · {% endif %}
+                    {% if change.kind == 'added' %}<span>เพิ่มรายการสินค้า</span>
+                    {% elif change.kind == 'removed' %}<span>ลบรายการสินค้า</span>
+                    {% else %}<span>{{ change.label }}</span>: <del>{{ change.old|default:'—' }}</del> → <ins>{{ change.new|default:'—' }}</ins>{% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="muted">ยังไม่มีประวัติการแก้ไข (เอกสารที่บันทึกก่อนเปิดใช้ฟีเจอร์นี้จะเริ่มเก็บประวัติตั้งแต่การแก้ไขครั้งถัดไป)</p>
+    {% endif %}
+  </details>
+</section>
+{% endif %}

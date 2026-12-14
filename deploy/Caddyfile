@@ -1,0 +1,16 @@
+# HTTPS front end for the claim system. Compose publishes container port 443 as host port 8086.
+# HTTPS_SITES in .env lists the names/IPs users type, e.g. "localhost, 10.84.184.84".
+# Caddy's internal CA signs the certificate; install its root on client machines
+# (see docs/deploy.md) to avoid browser warnings.
+{
+	admin off
+	auto_https disable_redirects
+	# Clients that browse by IP send no SNI; use this name to pick the certificate.
+	default_sni {$HTTPS_DEFAULT_SNI:localhost}
+}
+
+{$HTTPS_SITES:localhost} {
+	tls internal
+	encode gzip
+	reverse_proxy web:8000
+}

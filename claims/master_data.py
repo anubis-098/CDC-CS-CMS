@@ -1,3 +1,4 @@
+import logging
 from contextlib import contextmanager
 from pathlib import Path
 from zipfile import ZipFile
@@ -5,6 +6,7 @@ from zipfile import ZipFile
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
@@ -16,9 +18,10 @@ from openpyxl import load_workbook
 from pyxlsb import open_workbook
 
 from .models import MasterImport, ProductMaster, StoreMaster, WmosImport
-from .upload_progress import track_upload
+from .upload_progress import MANAGE_PERMISSION, start_background_import, track_upload, wants_background
 
 
+logger = logging.getLogger(__name__)
 MAX_UPLOAD_MB = 60
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024**2
 MAX_UNCOMPRESSED_MB = 700
@@ -195,24 +198,39 @@ def replace_master_data(filename, user, stores, products):
     ProductMaster.objects.bulk_create(products, batch_size=1000)
 
 
+def import_master_workbook(workbook, filename, user, update):
+    stores, products = read_master_workbook(workbook, update)
+    update(80, 'ตรวจสอบเสร็จแล้ว กำลังบันทึกสาขาและสินค้า')
+    replace_master_data(filename, user, stores, products)
+    logger.info('Master data replaced from %s by %s: %s stores, %s items', filename, user, len(stores), len(products))
+    return f'อัปเดตข้อมูลแล้ว {len(stores):,} สาขา และ {len(products):,} สินค้า'
+
+
 @login_required
 @permission_required('claims.add_claim', raise_exception=True)
 @require_http_methods(['GET', 'POST'])
 def manage_master_data(request):
+    can_manage = request.user.has_perm(MANAGE_PERMISSION)
+    if request.method == 'POST' and not can_manage:
+        raise PermissionDenied
     form = MasterUploadForm(request.POST, request.FILES) if request.method == 'POST' else MasterUploadForm()
     if request.method == 'POST' and form.is_valid():
         upload = form.cleaned_data['workbook']
+        user = request.user
+        if wants_background(request):
+            def job(path, filename, update):
+                with open(path, 'rb') as workbook:
+                    return import_master_workbook(workbook, filename, user, update)
+            return start_background_import(request, upload, job, reverse('master_data'), WorkbookError)
         update = track_upload(request)
         update(0, 'กำลังตรวจสอบไฟล์ Excel')
         try:
-            stores, products = read_master_workbook(upload, update)
+            message = import_master_workbook(upload, upload.name, user, update)
         except WorkbookError as error:
             form.add_error('workbook', str(error))
         else:
-            update(80, 'ตรวจสอบเสร็จแล้ว กำลังบันทึกสาขาและสินค้า')
-            replace_master_data(upload.name, request.user, stores, products)
             update(100, 'บันทึกข้อมูลเรียบร้อย')
-            return upload_result(request, f'อัปเดตข้อมูลแล้ว {len(stores):,} สาขา และ {len(products):,} สินค้า', success=True)
+            return upload_result(request, message, success=True)
     if request.method == 'POST' and request.headers.get('Accept') == 'application/json':
         return upload_result(request, ' '.join(form.errors['workbook']), success=False)
     latest = MasterImport.objects.select_related('uploaded_by').filter(pk=1).first()
@@ -239,4 +257,5 @@ def manage_master_data(request):
         'form': form, 'latest': latest, 'section': section, 'query': query,
         'category': category, 'categories': categories, 'page': page,
         'wmos_latest': WmosImport.objects.select_related('uploaded_by').filter(pk=1).first(),
+        'can_manage': can_manage,
     })

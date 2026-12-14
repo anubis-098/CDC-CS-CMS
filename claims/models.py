@@ -82,6 +82,20 @@ class ClaimItem(models.Model):
         return self.wmos_shipped_mu - self.st_claim
 
 
+class ClaimHistory(models.Model):
+    ACTIONS = [('create', 'สร้างเอกสาร'), ('update', 'แก้ไขเอกสาร'), ('status', 'เปลี่ยนสถานะ')]
+    claim = models.ForeignKey(Claim, on_delete=models.CASCADE, related_name='history')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='claim_history')
+    action = models.CharField(max_length=20, choices=ACTIONS)
+    # Each entry: {"field": name, "item": item code or "", "kind": "changed"|"added"|"removed", "old": text, "new": text}
+    changes = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
+        indexes = [models.Index(fields=['claim', '-created_at'], name='claim_history_claim_idx')]
+
+
 class StoreMaster(models.Model):
     number = models.CharField(max_length=30, unique=True)
     code = models.CharField(max_length=30, unique=True)
@@ -104,6 +118,9 @@ class MasterImport(models.Model):
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
     store_count = models.PositiveIntegerField()
     product_count = models.PositiveIntegerField()
+
+    class Meta:
+        permissions = [('manage_master_data', 'Can replace master data and WMoS reports')]
 
 
 

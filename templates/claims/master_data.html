@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="{% static 'master-data.css' %}">
 <script defer src="{% static 'master-data.js' %}"></script>
 <div class="heading"><div><h1>จัดการฐานข้อมูล</h1><p>อัปเดตข้อมูลอ้างอิงสำหรับฟอร์มเคลม</p></div></div>
+{% if can_manage %}
 <div class="master-upload-grid">
   <section class="panel master-upload-card master-upload-stores">
     <h2>สาขาและสินค้า</h2>
@@ -43,6 +44,9 @@
   </div>
   <form method="dialog"><button type="submit" class="button" id="master-upload-close" hidden>ปิด</button></form>
 </dialog>
+{% else %}
+<p class="notice">การอัปโหลดข้อมูลอ้างอิงทำได้เฉพาะ Supervisor และ Administrator</p>
+{% endif %}
 <section class="panel">
   <div class="panel-title">
     <nav aria-label="หมวดข้อมูล">

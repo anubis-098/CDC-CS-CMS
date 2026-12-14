@@ -147,6 +147,13 @@
     'อ่าน Report ไม่สำเร็จ กรุณาตรวจสอบว่าไฟล์เปิดใน Excel ได้': 'Could not read the report. Check that the file opens in Excel.',
     'บันทึก Report เรียบร้อย': 'Report saved',
     'Diff = Shipped QTY (MU) − ST claim · รองรับทศนิยม 3 ตำแหน่ง': 'Diff = Shipped QTY (MU) − ST claim · Up to 3 decimal places',
+    'ประวัติการแก้ไข': 'Change history', 'เปลี่ยนสถานะ': 'Status change',
+    'เพิ่มรายการสินค้า': 'Item added', 'ลบรายการสินค้า': 'Item removed',
+    'ยังไม่มีประวัติการแก้ไข (เอกสารที่บันทึกก่อนเปิดใช้ฟีเจอร์นี้จะเริ่มเก็บประวัติตั้งแต่การแก้ไขครั้งถัดไป)': 'No changes recorded yet. Documents saved before this feature start recording on their next edit.',
+    'เข้าสู่ระบบผิดหลายครั้ง กรุณารอสักครู่แล้วลองใหม่': 'Too many failed sign-in attempts. Please wait a while and try again.',
+    'การอัปโหลดข้อมูลอ้างอิงทำได้เฉพาะ Supervisor และ Administrator': 'Only supervisors and administrators can upload reference data.',
+    'ได้รับไฟล์แล้ว กำลังเริ่มนำเข้า': 'File received. Starting the import…',
+    'นำเข้าไม่สำเร็จ กรุณาตรวจสอบไฟล์และลองอีกครั้ง': 'The import failed. Check the file and try again.',
   };
   const thaiLabels = {
     'Export Excel': 'ส่งออก Excel', 'CLAIM DIRECTORY': 'ทะเบียนเอกสารเคลม',
