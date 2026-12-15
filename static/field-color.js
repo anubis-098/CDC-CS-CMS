@@ -1,85 +1,231 @@
 (() => {
   const dialog = document.getElementById('field-color-dialog');
-  const toggle = document.getElementById('field-color-toggle');
-  if (!dialog || !toggle) return;
+  const menu = document.getElementById('settings-menu');
+  const gear = document.getElementById('settings-toggle');
+  if (!dialog || !menu || !gear) return;
 
-  const DEFAULT_COLOR = '#fff4c7';
+  const MAX_SLOTS = 20;
   const root = document.documentElement;
   const form = dialog.querySelector('form');
-  const channels = [...dialog.querySelectorAll('[data-channel]')];
-  const picker = dialog.querySelector('[type=color]');
-  const code = dialog.querySelector('output');
-  const nameInput = dialog.querySelector('.field-color-save input');
-  const list = dialog.querySelector('.field-color-presets');
-  const empty = dialog.querySelector('.field-color-empty');
+  const tray = dialog.querySelector('.color-tray');
+  const hueInput = dialog.querySelector('.color-hue');
+  const code = dialog.querySelector('.color-code');
+  const slots = dialog.querySelector('.color-slots');
+  const count = dialog.querySelector('.color-slots-count');
   const status = dialog.querySelector('.field-color-status');
-  let presets = JSON.parse(document.getElementById('field-color-presets-data').textContent) || [];
-  let saved = root.style.getPropertyValue('--required-background').trim();
-  let current = saved || DEFAULT_COLOR;
+  // Saved values change only after the server accepts them; color and presets are the dialog's draft.
+  let savedPresets = JSON.parse(document.getElementById('field-color-presets-data').textContent) || [];
+  let savedColor = root.style.getPropertyValue('--required-background').trim();
+  let presets = [];
+  let color = '';
+  let hue = 48, saturation = 0, brightness = 1;
   let busy = false;
 
-  const toRgb = color => [1, 3, 5].map(start => parseInt(color.slice(start, start + 2), 16));
-  const toHex = rgb => `#${rgb.map(value => value.toString(16).padStart(2, '0')).join('')}`;
+  /* Menu */
+  gear.addEventListener('click', () => {
+    const rect = gear.getBoundingClientRect();
+    const above = rect.top > 160;
+    menu.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 258))}px`;
+    menu.style.top = above ? 'auto' : `${rect.bottom + 8}px`;
+    menu.style.bottom = above ? `${window.innerHeight - rect.top + 8}px` : 'auto';
+  });
+  menu.addEventListener('toggle', event => gear.setAttribute('aria-expanded', String(event.newState === 'open')));
+  window.addEventListener('resize', () => menu.hidePopover());
+
+  /* Color math */
+  const clamp = value => Math.min(1, Math.max(0, value));
+  const toRgb = hex => [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16));
+
+  function hsvToHex() {
+    const channel = offset => {
+      const k = (offset + hue / 60) % 6;
+      const value = brightness * (1 - saturation * Math.max(0, Math.min(k, 4 - k, 1)));
+      return Math.round(value * 255).toString(16).padStart(2, '0');
+    };
+    return `#${channel(5)}${channel(3)}${channel(1)}`;
+  }
+
+  function readHsv(hex) {
+    const [red, green, blue] = toRgb(hex).map(value => value / 255);
+    const max = Math.max(red, green, blue);
+    const range = max - Math.min(red, green, blue);
+    // Grays have no hue, so keep the one already on the slider.
+    if (range) {
+      const sector = max === red ? (green - blue) / range
+        : max === green ? 2 + (blue - red) / range : 4 + (red - green) / range;
+      hue = (sector * 60 + 360) % 360;
+    }
+    saturation = max ? range / max : 0;
+    brightness = max;
+  }
 
   // Keep in step with color_tone() in claims/preferences.py.
-  function tone(color) {
-    const [red, green, blue] = toRgb(color).map(value => {
+  function tone(hex) {
+    const [red, green, blue] = toRgb(hex).map(value => {
       const channel = value / 255;
       return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
     });
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.179 ? 'light' : 'dark';
   }
 
-  function paint(color) {
-    if (color) {
-      root.style.setProperty('--required-background', color);
-      root.dataset.requiredTone = tone(color);
+  function paint(value) {
+    if (value) {
+      root.style.setProperty('--required-background', value);
+      root.dataset.requiredTone = tone(value);
     } else {
       root.style.removeProperty('--required-background');
       delete root.dataset.requiredTone;
     }
   }
 
-  function select(color, source) {
-    current = color;
-    const rgb = toRgb(color);
-    channels.forEach(input => { if (input !== source) input.value = rgb[input.dataset.channel]; });
-    picker.value = color;
-    code.textContent = `RGB(${rgb.join(', ')}) ${color.toUpperCase()}`;
+  /* Dialog */
+  // A blank color means "use the default highlight of the current theme".
+  const shownColor = () => color || (root.dataset.theme === 'dark' ? '#2e2717' : '#fff4c7');
+
+  function showStatus(message = '') {
+    const dirty = color !== savedColor || presets.join() !== savedPresets.join();
+    status.textContent = message || (dirty ? 'ยังไม่ได้บันทึกการตั้งค่า' : '');
+  }
+
+  function refresh({ keepCode = false, message = '' } = {}) {
+    const shown = shownColor();
+    dialog.style.setProperty('--tray-hue', hue);
+    dialog.style.setProperty('--tray-x', saturation);
+    dialog.style.setProperty('--tray-y', 1 - brightness);
+    dialog.style.setProperty('--tray-color', shown);
+    hueInput.value = Math.round(hue);
+    tray.setAttribute('aria-valuenow', Math.round(brightness * 100));
+    tray.setAttribute('aria-valuetext', shown.toUpperCase());
+    if (!keepCode) code.value = shown.toUpperCase();
+    code.removeAttribute('aria-invalid');
+    slots.querySelectorAll('[aria-pressed]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.color === shown));
+    });
     paint(color);
+    showStatus(message);
   }
 
-  function renderPresets() {
-    list.replaceChildren(...presets.map(preset => {
-      const item = document.createElement('li');
-      const use = document.createElement('button');
-      const swatch = document.createElement('i');
-      const label = document.createElement('span');
-      const remove = document.createElement('button');
-      use.type = remove.type = 'button';
-      swatch.style.background = preset.color;
-      label.textContent = preset.name;
-      label.translate = false;
-      use.append(swatch, label);
-      use.addEventListener('click', () => select(preset.color));
-      remove.textContent = '×';
-      remove.setAttribute('aria-label', `ลบพรีเซ็ต ${preset.name}`);
-      remove.addEventListener('click', async () => {
-        if (await send({ action: 'delete_preset', name: preset.name })) {
-          status.textContent = 'ลบพรีเซ็ตแล้ว';
-          nameInput.focus();
-        }
-      });
-      item.append(use, remove);
-      return item;
+  function choose(hex, options) {
+    color = hex;
+    readHsv(hex);
+    refresh(options);
+  }
+
+  function chooseHsv() {
+    color = hsvToHex();
+    refresh();
+  }
+
+  function changeSlots(change) {
+    change();
+    renderSlots();
+    refresh();
+    slots.querySelector('.add button')?.focus();
+  }
+
+  function slotButton(slot, label, onClick) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', onClick);
+    slot.append(button);
+    return button;
+  }
+
+  function renderSlots() {
+    slots.replaceChildren(...Array.from({ length: MAX_SLOTS }, (_, index) => {
+      const slot = document.createElement('div');
+      slot.className = 'color-slot';
+      const preset = presets[index];
+      if (preset) {
+        slot.style.setProperty('--slot', preset);
+        const use = slotButton(slot, `เลือกสี ${preset.toUpperCase()}`, () => choose(preset));
+        use.title = preset.toUpperCase();
+        use.dataset.color = preset;
+        use.setAttribute('aria-pressed', 'false');
+        const remove = slotButton(slot, `ลบสี ${preset.toUpperCase()}`, () => changeSlots(() => presets.splice(index, 1)));
+        remove.className = 'slot-remove';
+        remove.textContent = '×';
+      } else if (index === presets.length) {
+        slot.classList.add('add');
+        const add = slotButton(slot, 'เก็บสีนี้ลงช่อง', () => {
+          if (presets.includes(shownColor())) refresh({ message: 'มีสีนี้ในช่องแล้ว' });
+          else changeSlots(() => presets.push(shownColor()));
+        });
+        add.title = 'เก็บสีนี้ลงช่อง';
+        add.textContent = '+';
+      } else {
+        slot.classList.add('vacant');
+      }
+      return slot;
     }));
-    empty.hidden = presets.length > 0;
+    count.textContent = `${presets.length} / ${MAX_SLOTS}`;
   }
 
-  async function send(payload) {
-    if (busy) return false;
+  function pickFromTray(event) {
+    const rect = tray.getBoundingClientRect();
+    saturation = clamp((event.clientX - rect.left) / rect.width);
+    brightness = 1 - clamp((event.clientY - rect.top) / rect.height);
+    chooseHsv();
+  }
+
+  tray.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    tray.setPointerCapture(event.pointerId);
+    pickFromTray(event);
+  });
+  tray.addEventListener('pointermove', event => {
+    if (tray.hasPointerCapture(event.pointerId)) pickFromTray(event);
+  });
+  tray.addEventListener('keydown', event => {
+    const step = event.shiftKey ? 0.1 : 0.01;
+    const move = {
+      ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step],
+    }[event.key];
+    if (!move) return;
+    event.preventDefault();
+    saturation = clamp(saturation + move[0]);
+    brightness = clamp(brightness + move[1]);
+    chooseHsv();
+  });
+  hueInput.addEventListener('input', () => {
+    hue = Number(hueInput.value);
+    chooseHsv();
+  });
+  code.addEventListener('input', () => {
+    const value = code.value.trim().toLowerCase().replace(/^#?/, '#');
+    if (/^#[0-9a-f]{6}$/.test(value)) choose(value, { keepCode: true });
+    else code.setAttribute('aria-invalid', 'true');
+  });
+  code.addEventListener('change', () => refresh());
+
+  document.getElementById('open-field-color').addEventListener('click', () => {
+    menu.hidePopover();
+    color = savedColor;
+    presets = [...savedPresets];
+    readHsv(shownColor());
+    renderSlots();
+    refresh();
+    dialog.showModal();
+  });
+  dialog.querySelectorAll('[data-action=close]').forEach(button => {
+    button.addEventListener('click', () => dialog.close());
+  });
+  dialog.querySelector('[data-action=reset]').addEventListener('click', () => {
+    color = '';
+    readHsv(shownColor());
+    refresh();
+  });
+  // Closing without saving drops the live preview.
+  dialog.addEventListener('close', () => {
+    paint(savedColor);
+    gear.focus();
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy) return;
     busy = true;
-    status.textContent = '';
     try {
       const response = await fetch(dialog.dataset.url, {
         method: 'POST',
@@ -87,68 +233,21 @@
           'Content-Type': 'application/json', Accept: 'application/json',
           'X-CSRFToken': form.elements.csrfmiddlewaretoken.value,
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ color, presets }),
       });
       // An expired session redirects to the HTML sign-in page, which fails to parse here.
       const result = await response.json();
       if (!response.ok) {
-        status.textContent = result.error;
-        return false;
+        showStatus(result.error);
+        return;
       }
-      saved = result.color;
-      presets = result.presets;
-      renderPresets();
-      return true;
+      savedColor = result.color;
+      savedPresets = result.presets;
+      dialog.close();
     } catch {
-      status.textContent = 'บันทึกไม่สำเร็จ กรุณาลองใหม่หรือเข้าสู่ระบบอีกครั้ง';
-      return false;
+      showStatus('บันทึกไม่สำเร็จ กรุณาลองใหม่หรือเข้าสู่ระบบอีกครั้ง');
     } finally {
       busy = false;
     }
-  }
-
-  async function savePreset() {
-    const name = nameInput.value.trim();
-    if (!name) {
-      status.textContent = 'กรอกชื่อพรีเซ็ต 1-30 ตัวอักษร';
-      nameInput.focus();
-      return;
-    }
-    if (await send({ action: 'save_preset', name, color: current })) {
-      nameInput.value = '';
-      status.textContent = 'บันทึกพรีเซ็ตแล้ว';
-    }
-  }
-
-  toggle.addEventListener('click', () => {
-    status.textContent = '';
-    select(saved || DEFAULT_COLOR);
-    dialog.showModal();
   });
-  channels.forEach(input => {
-    input.addEventListener('input', () => {
-      const rgb = toRgb(current);
-      rgb[input.dataset.channel] = Math.min(255, Math.max(0, Math.round(Number(input.value) || 0)));
-      select(toHex(rgb), input);
-    });
-    input.addEventListener('change', () => select(current));
-  });
-  picker.addEventListener('input', () => select(picker.value));
-  nameInput.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' || event.isComposing) return;
-    event.preventDefault();
-    savePreset();
-  });
-  dialog.querySelector('[data-action=save_preset]').addEventListener('click', savePreset);
-  dialog.querySelector('[data-action=cancel]').addEventListener('click', () => dialog.close());
-  dialog.querySelector('[data-action=reset]').addEventListener('click', async () => {
-    if (await send({ action: 'reset' })) dialog.close();
-  });
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    if (await send({ action: 'apply', color: current })) dialog.close();
-  });
-  // Close and Esc drop the live preview and return to the saved color.
-  dialog.addEventListener('close', () => paint(saved));
-  renderPresets();
 })();

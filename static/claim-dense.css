@@ -71,12 +71,6 @@
   --claim-example-text: #526071;
 }
 
-html[data-theme='dark'] .claim-page-dense {
-  --claim-field-background: #202b3e;
-  --claim-field-text: #f1f5f9;
-  --claim-example-text: #cbd5e1;
-}
-
 .claim-page-dense .field :is(input:not([type=checkbox]):not([type=hidden]), select, textarea) {
   background-color: var(--claim-field-background);
   color: var(--claim-field-text);
@@ -115,12 +109,6 @@ html[data-theme='dark'] .document-number-dialog { background: var(--theme-surfac
   --locked-field-background: #e2e6eb;
   --locked-field-border: #b8c1cc;
   --locked-field-text: #465366;
-}
-
-html[data-theme='dark'] .claim-page {
-  --locked-field-background: #30394a;
-  --locked-field-border: #56647a;
-  --locked-field-text: #dce3eb;
 }
 
 .claim-page .field :is(input:not([type=checkbox]):not([type=hidden]), select, textarea):is(:disabled, [readonly]) {

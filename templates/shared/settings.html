@@ -1,0 +1,33 @@
+<div id="settings-menu" class="settings-menu" popover>
+  <strong>ตั้งค่า</strong>
+  <button type="button" id="open-field-color">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.9 2-2 0-1.4-1-1.7-1-2.8 0-.9.7-1.7 1.7-1.7H17a4 4 0 0 0 4-4C21 6.3 17 3 12 3Z"/><path d="M7.5 12h.01M9 7.8h.01M14 7h.01M17.5 10h.01" stroke-width="2.6"/></svg>
+    <span>ตั้งค่าสีไฮไลท์</span>
+    <i class="highlight-sample" aria-hidden="true"></i>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+  </button>
+</div>
+<dialog id="field-color-dialog" class="field-color-dialog" aria-labelledby="field-color-title" data-url="{% url 'save_field_color' %}">
+  <form method="dialog">
+    {% csrf_token %}
+    <div class="field-color-heading">
+      <div><h2 id="field-color-title">ตั้งค่าสีไฮไลท์</h2><p>สีของช่องที่จำเป็นต้องกรอก บันทึกไว้กับบัญชีของคุณ</p></div>
+      <button type="button" class="field-color-close" data-action="close" aria-label="ปิด"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="color-tray" tabindex="0" role="slider" aria-label="ถาดสี ลากเพื่อเลือกความสดและความสว่าง" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    <input class="color-hue" type="range" min="0" max="359" aria-label="เฉดสี">
+    <div class="color-current">
+      <div class="highlight-sample">ตัวอย่างข้อความ</div>
+      <input class="color-code" type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="รหัสสี">
+    </div>
+    <div class="color-slots-heading"><h3>สีที่เก็บไว้</h3><span class="color-slots-count" translate="no"></span></div>
+    <div class="color-slots"></div>
+    <p class="field-color-status" role="status"></p>
+    <div class="field-color-actions">
+      <button type="button" class="button" data-action="reset">ใช้สีเริ่มต้น</button>
+      <button type="button" class="button" data-action="close">ปิด</button>
+      <button type="submit" class="button primary">บันทึกการตั้งค่า</button>
+    </div>
+  </form>
+</dialog>
+{{ field_color.presets|json_script:"field-color-presets-data" }}

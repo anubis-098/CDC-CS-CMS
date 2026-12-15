@@ -164,5 +164,5 @@ class UserPreference(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='preference')
     # Background of required fields as "#rrggbb"; blank keeps the default theme color.
     required_color = models.CharField(max_length=7, blank=True)
-    # Each entry: {"name": text, "color": "#rrggbb"}
+    # Saved colors in slot order, each "#rrggbb".
     color_presets = models.JSONField(default=list, blank=True)
