@@ -1,7 +1,6 @@
 import logging
 from datetime import datetime
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile
 
 from django.contrib.auth.decorators import login_required, permission_required
@@ -13,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
-from openpyxl import load_workbook
+from python_calamine import CalamineError, CalamineWorkbook
 
 from .master_data import (
     MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, WorkbookError, cell_text,
@@ -23,7 +22,7 @@ from .models import ProductMaster, StoreMaster, WmosImport, WmosReportRow
 from .upload_progress import MANAGE_PERMISSION, start_background_import, track_upload, wants_background
 
 logger = logging.getLogger(__name__)
-READ_ERRORS = (ValueError, OSError, KeyError, BadZipFile, ParseError)
+READ_ERRORS = (ValueError, OSError, KeyError, BadZipFile, CalamineError)
 READ_ERROR_MESSAGE = 'อ่าน Report ไม่สำเร็จ กรุณาตรวจสอบว่าไฟล์เปิดใน Excel ได้'
 
 
@@ -71,17 +70,14 @@ def report_quantity(value):
 
 def report_batches(upload, update=None):
     check_workbook_size(upload)
-    book = load_workbook(upload, read_only=True, data_only=True, keep_links=False)
-    try:
-        names = {name.strip().casefold(): name for name in book.sheetnames}
+    with CalamineWorkbook.from_object(upload) as book:
+        names = {name.strip().casefold(): name for name in book.sheet_names}
         if 'manifest summary' not in names:
             raise WorkbookError('ไฟล์ต้องมีชีต Manifest summary')
-        sheet = book[names['manifest summary']]
-        # The stored size is only a progress estimate: some exporters write <dimension ref="A1"/>,
-        # and read-only openpyxl would then cut every row to one cell unless it is reset.
-        total = max(0, (sheet.max_row or 0) - 1)
-        sheet.reset_dimensions()
-        rows = sheet.values
+        sheet = book.get_sheet_by_name(names['manifest summary'])
+        # end is the zero-based index of the last row, which is the number of rows below the header.
+        total = (sheet.end or (0, 0))[0]
+        rows = iter(sheet.iter_rows())
         headers = [' '.join(cell_text(value).split()) for value in next(rows, ())]
         if not REQUIRED_COLUMNS <= set(headers):
             missing = ', '.join(sorted(REQUIRED_COLUMNS - set(headers)))
@@ -120,7 +116,7 @@ def report_batches(upload, update=None):
                     values[field] = report_quantity(row[index])
                 except InvalidOperation:
                     raise WorkbookError(f'แถว {line} มีค่า {headers[index]} ที่อ่านไม่ได้') from None
-            details = {header: cell_text(row[index]) for index, header in detail_indexes.items() if row[index] is not None}
+            details = {header: text for index, header in detail_indexes.items() if (text := cell_text(row[index]))}
             batch.append(WmosReportRow(**values, details=details))
             if len(batch) == 2000:
                 yield batch
@@ -130,8 +126,6 @@ def report_batches(upload, update=None):
                 batch = []
         if batch:
             yield batch
-    finally:
-        book.close()
 
 
 @transaction.atomic

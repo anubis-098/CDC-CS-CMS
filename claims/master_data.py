@@ -14,8 +14,7 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
-from openpyxl import load_workbook
-from pyxlsb import open_workbook
+from python_calamine import CalamineWorkbook
 
 from .models import MasterImport, ProductMaster, StoreMaster, WmosImport
 from .upload_progress import MANAGE_PERMISSION, start_background_import, track_upload, wants_background
@@ -64,23 +63,12 @@ class MasterUploadForm(forms.Form):
 
 @contextmanager
 def workbook_rows(upload):
-    if Path(upload.name).suffix.lower() == '.xlsb':
-        with open_workbook(upload) as book:
-            def rows(name):
-                with book.get_sheet(name) as sheet:
-                    for row in sheet.rows(sparse=True):
-                        yield row[0].r + 1, [cell.v for cell in row]
-            yield book.sheets, rows
-    else:
-        book = load_workbook(upload, read_only=True, data_only=True, keep_links=False)
-        try:
-            def rows(name):
-                sheet = book[name]
-                sheet.reset_dimensions()  # Ignore a wrong stored size, such as <dimension ref="A1"/>.
-                yield from enumerate(sheet.iter_rows(values_only=True), start=1)
-            yield book.sheetnames, rows
-        finally:
-            book.close()
+    """Read .xlsx and .xlsb with calamine, which also ignores a wrong stored sheet size."""
+    with CalamineWorkbook.from_object(upload) as book:
+        def rows(name):
+            # iter_rows starts at sheet row 1, so the numbering matches the row numbers in Excel.
+            yield from enumerate(book.get_sheet_by_name(name).iter_rows(), start=1)
+        yield book.sheet_names, rows
 
 
 def cell_text(value):
