@@ -1,5 +1,7 @@
 from datetime import datetime
+import re
 from io import BytesIO
+from zipfile import ZipFile
 
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -19,7 +21,7 @@ class WmosReportTests(TestCase):
         StoreMaster.objects.create(number='126', code='88126', name='Store master')
         ProductMaster.objects.create(code='919757', name='Product master', supplier='Supplier master')
 
-    def upload(self, conflicting=False, invalid=False):
+    def upload(self, conflicting=False, invalid=False, wrong_dimension=False):
         book = Workbook()
         sheet = book.active
         sheet.title = 'Manifest summary'
@@ -35,10 +37,29 @@ class WmosReportTests(TestCase):
             ])
         buffer = BytesIO()
         book.save(buffer)
+        if wrong_dimension:
+            buffer = self.with_wrong_dimension(buffer)
         response = self.client.post(reverse('wmos_upload'), {
             'report': SimpleUploadedFile('manifest.xlsx', buffer.getvalue()),
         })
         self.assertRedirects(response, reverse('master_data'))
+
+    @staticmethod
+    def with_wrong_dimension(buffer):
+        """Write <dimension ref="A1"/> like the WMoS export, though the sheet is wider."""
+        result = BytesIO()
+        with ZipFile(buffer) as source, ZipFile(result, 'w') as target:
+            for entry in source.infolist():
+                data = source.read(entry)
+                if entry.filename == 'xl/worksheets/sheet1.xml':
+                    data = re.sub(rb'<dimension ref="[^"]*"/>', b'<dimension ref="A1"/>', data)
+                target.writestr(entry, data)
+        return result
+
+    def test_report_with_wrong_stored_dimension_is_read_in_full(self):
+        self.upload(wrong_dimension=True)
+        self.assertEqual(WmosReportRow.objects.count(), 2)
+        self.assertEqual(WmosReportRow.objects.first().details['LPN'], 'LP0')
 
     def create_claim_from_report(self):
         response = self.client.post(reverse('claim_new'), {

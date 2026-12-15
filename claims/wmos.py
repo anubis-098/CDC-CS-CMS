@@ -77,7 +77,10 @@ def report_batches(upload, update=None):
         if 'manifest summary' not in names:
             raise WorkbookError('ไฟล์ต้องมีชีต Manifest summary')
         sheet = book[names['manifest summary']]
+        # The stored size is only a progress estimate: some exporters write <dimension ref="A1"/>,
+        # and read-only openpyxl would then cut every row to one cell unless it is reset.
         total = max(0, (sheet.max_row or 0) - 1)
+        sheet.reset_dimensions()
         rows = sheet.values
         headers = [' '.join(cell_text(value).split()) for value in next(rows, ())]
         if not REQUIRED_COLUMNS <= set(headers):
@@ -95,6 +98,8 @@ def report_batches(upload, update=None):
         for line, row in enumerate(rows, start=2):
             if line > 400001:
                 raise WorkbookError('Report มีข้อมูลเกิน 400,000 แถว')
+            if len(row) < len(headers):
+                row = (*row, *(None,) * (len(headers) - len(row)))
             values = {name: cell_text(row[index]) for index, name in key_indexes.items()}
             if not any(values.values()):
                 continue

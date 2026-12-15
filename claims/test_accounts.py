@@ -60,6 +60,12 @@ class AccountManagementTests(TestCase):
         self.assertIn('username', response.context['form'].errors)
         self.assertIn('password1', response.context['form'].errors)
 
+    def test_four_character_password_is_accepted(self):
+        self.client.force_login(self.admin)
+        data = {**self.payload, 'password1': 'Qx7#', 'password2': 'Qx7#'}
+        self.assertRedirects(self.client.post(reverse('account_new'), data), reverse('account_list'))
+        self.assertTrue(User.objects.get(username='newmember').check_password('Qx7#'))
+
     def test_self_password_change_preserves_session(self):
         self.client.force_login(self.admin)
         response = self.client.post(reverse('account_edit', args=[self.admin.pk]), {**self.payload, 'username': self.admin.username, 'role': 'administrator'})

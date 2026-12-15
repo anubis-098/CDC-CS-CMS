@@ -75,7 +75,9 @@ def workbook_rows(upload):
         book = load_workbook(upload, read_only=True, data_only=True, keep_links=False)
         try:
             def rows(name):
-                yield from enumerate(book[name].iter_rows(values_only=True), start=1)
+                sheet = book[name]
+                sheet.reset_dimensions()  # Ignore a wrong stored size, such as <dimension ref="A1"/>.
+                yield from enumerate(sheet.iter_rows(values_only=True), start=1)
             yield book.sheetnames, rows
         finally:
             book.close()

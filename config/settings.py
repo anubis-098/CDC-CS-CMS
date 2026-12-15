@@ -74,8 +74,11 @@ CACHES = {
 }
 
 AUTH_PASSWORD_VALIDATORS = [
-    {'NAME': f'django.contrib.auth.password_validation.{name}'}
-    for name in ['UserAttributeSimilarityValidator', 'MinimumLengthValidator', 'CommonPasswordValidator', 'NumericPasswordValidator']
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    # Short passwords are allowed by request; the sign-in lockout limits guessing.
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 4}},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/claims/'
