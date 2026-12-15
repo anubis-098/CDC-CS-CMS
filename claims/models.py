@@ -16,8 +16,10 @@ def claim_number():
 
 class Claim(models.Model):
     STATUS = [('open', 'เปิดรายการ'), ('review', 'รอตรวจสอบ'), ('processing', 'กำลังดำเนินการ'), ('closed', 'ปิดรายการ'), ('cancelled', 'ยกเลิก')]
+    # Statuses allowed while required values are missing.
+    INCOMPLETE_STATUSES = ('processing', 'cancelled')
     number = models.CharField('เลขที่เอกสาร', max_length=40, unique=True, default=claim_number, editable=False)
-    document_date = models.DateField('วันที่เอกสาร', default=timezone.localdate)
+    document_date = models.DateField('วันที่เอกสาร', default=timezone.localdate, null=True)
     status = models.CharField('สถานะ', max_length=20, choices=STATUS, default='open')
     department = models.CharField('รหัสแผนก', max_length=30)
     department_name = models.CharField('ชื่อแผนก', max_length=150, blank=True)
@@ -40,6 +42,8 @@ class Claim(models.Model):
     seal_status = models.CharField('สภาพซีล', max_length=30, choices=[(x, x) for x in ['ปกติ', 'ชำรุด', 'ไม่มีซีล', 'ไม่เกี่ยวข้อง']], default='ปกติ')
     seal_code = models.CharField('รหัสซีล', max_length=50, blank=True)
     extra_info = models.TextField('ข้อมูลเพิ่มเติม', blank=True)
+    # Required values still blank at the last form save; 0 means the claim is complete.
+    missing_count = models.PositiveSmallIntegerField('ข้อมูลจำเป็นที่ยังขาด', default=0, editable=False)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='created_claims')
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='updated_claims')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -63,7 +67,7 @@ class ClaimItem(models.Model):
     shipment_no = models.CharField('Shipment No.', max_length=60, blank=True)
     po_no = models.CharField('PO No.', max_length=60, blank=True)
     load = models.DecimalField('Load', max_digits=14, decimal_places=3, null=True, blank=True, validators=[MinValueValidator(Decimal('0'))])
-    st_claim = models.DecimalField('ST claim', max_digits=14, decimal_places=3, validators=[MinValueValidator(Decimal('0'))])
+    st_claim = models.DecimalField('ST claim', max_digits=14, decimal_places=3, null=True, validators=[MinValueValidator(Decimal('0'))])
     wmos_last_updated = models.DateTimeField('Last Updated', null=True, blank=True)
     wmos_ops_type = models.CharField('OPS TYPE', max_length=30, blank=True)
     wmos_shipped_mu = models.DecimalField('Shipped QTY (MU)', max_digits=14, decimal_places=3, null=True, blank=True, validators=[MinValueValidator(Decimal('0'))])
@@ -77,7 +81,7 @@ class ClaimItem(models.Model):
 
     @property
     def diff(self):
-        if self.wmos_shipped_mu is None:
+        if self.wmos_shipped_mu is None or self.st_claim is None:
             return None
         return self.wmos_shipped_mu - self.st_claim
 
@@ -154,3 +158,11 @@ class WmosImport(models.Model):
     uploaded_at = models.DateTimeField(auto_now=True)
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
     row_count = models.PositiveIntegerField(default=0)
+
+
+class UserPreference(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='preference')
+    # Background of required fields as "#rrggbb"; blank keeps the default theme color.
+    required_color = models.CharField(max_length=7, blank=True)
+    # Each entry: {"name": text, "color": "#rrggbb"}
+    color_presets = models.JSONField(default=list, blank=True)

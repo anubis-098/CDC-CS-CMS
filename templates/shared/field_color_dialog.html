@@ -1,0 +1,25 @@
+<dialog id="field-color-dialog" class="field-color-dialog" aria-labelledby="field-color-title" data-url="{% url 'save_field_color' %}">
+  <form method="dialog">
+    {% csrf_token %}
+    <h2 id="field-color-title">สีช่องที่จำเป็นต้องกรอก</h2>
+    <p>สีและพรีเซ็ตบันทึกไว้กับบัญชีของคุณ</p>
+    <div class="field-color-preview">ตัวอย่างข้อความ</div>
+    <div class="field-color-channels">
+      <label for="field-color-r">R</label><input type="range" min="0" max="255" data-channel="0" aria-label="R"><input id="field-color-r" type="number" min="0" max="255" data-channel="0">
+      <label for="field-color-g">G</label><input type="range" min="0" max="255" data-channel="1" aria-label="G"><input id="field-color-g" type="number" min="0" max="255" data-channel="1">
+      <label for="field-color-b">B</label><input type="range" min="0" max="255" data-channel="2" aria-label="B"><input id="field-color-b" type="number" min="0" max="255" data-channel="2">
+    </div>
+    <label class="field-color-picker"><input type="color"><span>เลือกจากจานสี</span><output translate="no"></output></label>
+    <h3>พรีเซ็ตของฉัน</h3>
+    <ul class="field-color-presets"></ul>
+    <p class="field-color-empty">ยังไม่มีพรีเซ็ต</p>
+    <div class="field-color-save"><input type="text" maxlength="30" autocomplete="off" aria-label="ชื่อพรีเซ็ต" placeholder="ชื่อพรีเซ็ต"><button type="button" class="button" data-action="save_preset">บันทึกพรีเซ็ต</button></div>
+    <p class="field-color-status" role="status"></p>
+    <div class="field-color-actions">
+      <button type="button" class="button" data-action="reset">ใช้สีเริ่มต้น</button>
+      <button type="button" class="button" data-action="cancel">ปิด</button>
+      <button type="submit" class="button primary">ใช้สีนี้</button>
+    </div>
+  </form>
+</dialog>
+{{ field_color.presets|json_script:"field-color-presets-data" }}

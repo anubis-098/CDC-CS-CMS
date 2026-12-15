@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from .models import Claim, ClaimHistory, ClaimItem
 
-SKIPPED_CLAIM_FIELDS = {'id', 'number', 'created_by', 'updated_by', 'created_at', 'updated_at'}
+SKIPPED_CLAIM_FIELDS = {'id', 'number', 'created_by', 'updated_by', 'created_at', 'updated_at', 'missing_count'}
 CLAIM_FIELDS = [field.name for field in Claim._meta.concrete_fields if field.name not in SKIPPED_CLAIM_FIELDS]
 ITEM_FIELDS = [
     'status', 'shipment_no', 'po_no', 'item_code', 'wmos_ops_type', 'item_name', 'supplier',

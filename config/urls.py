@@ -5,6 +5,7 @@ from django.views.generic import RedirectView
 from claims import accounts, master_data, views, wmos
 from claims.login_throttle import ThrottledLoginView
 from claims.lookups import suggestions
+from claims.preferences import save_field_color
 from claims.upload_progress import upload_progress
 
 urlpatterns = [
@@ -12,6 +13,8 @@ urlpatterns = [
     path('accounts/login/', ThrottledLoginView.as_view(), name='login'),
     path('accounts/', include('django.contrib.auth.urls')),
     path('', RedirectView.as_view(pattern_name='claim_list', permanent=False), name='home'),
+
+    path('preferences/field-color/', save_field_color, name='save_field_color'),
 
     path('claims/', views.claim_list, name='claim_list'),
     path('claims/new/', views.claim_edit, name='claim_new'),

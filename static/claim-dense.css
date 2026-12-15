@@ -87,6 +87,9 @@ html[data-theme='dark'] .claim-page-dense {
   opacity: 1;
 }
 
+.draft-notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+.draft-notice[hidden] { display: none; }
+
 .document-number-dialog {
   width: min(440px, calc(100% - 32px));
   border: 1px solid var(--line);
@@ -107,6 +110,8 @@ html[data-theme='dark'] .document-number-dialog { background: var(--theme-surfac
   --claim-highlight-background: #fff4c7;
   --claim-highlight-border: #c79d42;
   --claim-highlight-text: #352710;
+  --claim-highlight-placeholder: #69542d;
+  --claim-highlight-scheme: light;
   --locked-field-background: #e2e6eb;
   --locked-field-border: #b8c1cc;
   --locked-field-text: #465366;
@@ -127,14 +132,14 @@ html[data-theme='dark'] .claim-page {
 }
 
 .claim-page .field:is(.field-required, .wmos-input) :is(input:not([type=checkbox]):not([type=hidden]), select, textarea):not(:disabled):not([readonly]) {
-  color-scheme: light;
+  color-scheme: var(--claim-highlight-scheme);
   background-color: var(--claim-highlight-background);
   border-color: var(--claim-highlight-border);
   color: var(--claim-highlight-text);
 }
 
 .claim-page .field:is(.field-required, .wmos-input) :is(input, textarea):not(:disabled):not([readonly])::placeholder {
-  color: #69542d;
+  color: var(--claim-highlight-placeholder);
 }
 .wmos-status { margin: 5px 0; font-size: 12px; }
 .wmos-status:empty { display: none; }

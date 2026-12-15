@@ -31,7 +31,7 @@ class FullCsvExportTests(TestCase):
         return list(csv.DictReader(io.StringIO(response.content.decode('utf-8-sig'))))
 
     def test_all_business_fields_are_in_export_schema(self):
-        claim_fields = {field.name for field in Claim._meta.fields} - {'id'}
+        claim_fields = {field.name for field in Claim._meta.fields} - {'id', 'missing_count'}
         item_fields = {field.name for field in ClaimItem._meta.fields} - {'id', 'claim'}
         self.assertEqual({name for name, _ in CLAIM_COLUMNS}, claim_fields)
         self.assertEqual({name for name, _ in ITEM_COLUMNS}, item_fields | {'diff'})

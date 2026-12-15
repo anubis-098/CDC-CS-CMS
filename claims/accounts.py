@@ -13,9 +13,9 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 
-ROLES = [('administrator', 'Administrator'), ('supervisor', 'Supervisor'), ('officer', 'Officer'), ('viewer', 'Viewer')]
+ROLES = [('administrator', 'Administrator'), ('supervisor', 'Supervisor'), ('staff', 'Staff'), ('viewer', 'Viewer')]
 PRIVILEGED_ROLES = {'administrator', 'supervisor'}
-ROLE_GROUPS = {'supervisor': 'CDC Supervisor', 'officer': 'CDC Officer', 'viewer': 'CDC Viewer'}
+ROLE_GROUPS = {'supervisor': 'CDC Supervisor', 'staff': 'CDC Staff', 'viewer': 'CDC Viewer'}
 
 
 def administrator_required(view):
@@ -34,8 +34,8 @@ def role_for(user):
             return 'supervisor'
         return 'administrator'
     names = {group.name for group in user.groups.all()}
-    if ROLE_GROUPS['officer'] in names:
-        return 'officer'
+    if ROLE_GROUPS['staff'] in names:
+        return 'staff'
     if ROLE_GROUPS['viewer'] in names:
         return 'viewer'
     return ''
@@ -104,7 +104,7 @@ class AccountForm(forms.ModelForm):
         else:
             group, _ = Group.objects.get_or_create(name=ROLE_GROUPS[role])
             codes = ['view_claim', 'view_claimitem']
-            if role == 'officer':
+            if role == 'staff':
                 codes += ['add_claim', 'change_claim', 'add_claimitem', 'change_claimitem', 'delete_claimitem']
             group.permissions.set(Permission.objects.filter(content_type__app_label='claims', codename__in=codes))
             user.groups.set([group])

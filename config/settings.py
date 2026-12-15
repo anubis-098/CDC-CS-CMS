@@ -47,6 +47,7 @@ TEMPLATES = [{
         'django.contrib.auth.context_processors.auth',
         'django.contrib.messages.context_processors.messages',
         'claims.accounts.account_role',
+        'claims.preferences.field_color',
     ]},
 }]
 WSGI_APPLICATION = 'config.wsgi.application'

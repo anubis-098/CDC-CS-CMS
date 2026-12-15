@@ -128,7 +128,9 @@
     search(row);
   });
   form.querySelectorAll('.item-row:not(.deleted)').forEach(row => {
-    if (field(row, 'shipment_no')?.value && !row.hasAttribute('data-wmos-quantity-verified')) {
+    // A restored draft holds only typed values, so reload everything that came from the report.
+    if (form.hasAttribute('data-draft-restored')) search(row);
+    else if (field(row, 'shipment_no')?.value && !row.hasAttribute('data-wmos-quantity-verified')) {
       search(row, true);
     }
   });

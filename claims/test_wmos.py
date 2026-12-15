@@ -185,7 +185,10 @@ class WmosReportTests(TestCase):
 
         data = {'shipment_no': scope['shipment'], 'po_no': scope['po'], 'item_code': scope['item'],
                 'status': 'open', 'load': '3', 'st_claim': '1'}
-        self.assertIn('wmos_ops_type', ClaimItemForm(data, branch='88126').errors)
+        form = ClaimItemForm(data, branch='88126')
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertIn('wmos_ops_type', form.missing)
+        self.assertIn('wmos_ops_type', ClaimItemForm({**data, 'wmos_ops_type': 'bad'}, branch='88126').errors)
         form = ClaimItemForm({**data, 'wmos_ops_type': 'NM'}, branch='88126')
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.save(commit=False).wmos_shipped_mu, 7)

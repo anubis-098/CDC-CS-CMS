@@ -61,10 +61,6 @@ function updateRow(row) {
   output.textContent = complete ? (difference / 1000).toFixed(3) : '—';
   output.classList.toggle('diff-match', complete && difference === 0);
   output.classList.toggle('diff-mismatch', complete && difference !== 0);
-  row.querySelectorAll('input, select').forEach(input => {
-    if (deleted?.checked && input.required) { input.dataset.wasRequired = '1'; input.required = false; }
-    else if (!deleted?.checked && input.dataset.wasRequired) { input.required = true; delete input.dataset.wasRequired; }
-  });
 }
 const addItem = document.getElementById('add-item');
 const maxItems = Number(document.getElementById('id_items-MAX_NUM_FORMS')?.value);
@@ -85,12 +81,16 @@ body?.addEventListener('input', event => {
 body?.querySelectorAll('.item-row').forEach(updateRow);
 body?.addEventListener('wmos:quantity', event => updateRow(event.target));
 updateAddItem();
-addItem?.addEventListener('click', () => {
+// Also used by claim-draft.js to rebuild the rows of a restored draft.
+function appendItemRow() {
   const total = document.getElementById('id_items-TOTAL_FORMS');
-  const previous = [...body.querySelectorAll('.item-row:not(.deleted)')].at(-1);
   body.insertAdjacentHTML('beforeend', document.getElementById('empty-item').innerHTML.replaceAll('__prefix__', total.value));
   total.value = Number(total.value) + 1;
-  const row = body.lastElementChild;
+  return body.lastElementChild;
+}
+addItem?.addEventListener('click', () => {
+  const previous = [...body.querySelectorAll('.item-row:not(.deleted)')].at(-1);
+  const row = appendItemRow();
   const shipment = row.querySelector('[name$="-shipment_no"]');
   const po = row.querySelector('[name$="-po_no"]');
   if (previous) {

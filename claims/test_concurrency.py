@@ -68,7 +68,7 @@ class ConcurrentClaimTests(TransactionTestCase):
         self.assertEqual(ClaimItem.objects.count(), 7)
         self.assertSetEqual(
             set(Claim.objects.exclude(pk=self.claim.pk).values_list('number', flat=True)),
-            {f'CLM-202611-D{index}' for index in range(1, 7)},
+            {f'CLM-202611-D{index:03d}' for index in range(1, 7)},
         )
 
     def test_same_new_number_never_duplicates_or_returns_server_error(self):

@@ -9,6 +9,9 @@
   const existingLink = document.getElementById('open-existing-document');
   const editing = Boolean(form.dataset.claimId);
   const csrf = form.elements.csrfmiddlewaretoken.value;
+  const auto = form.elements.auto_number;
+  const PREFIX = /^CLM-[0-9]{6}-[DF]$/;
+  let lastAuto = auto?.value === '1' ? input.value : '';
   let reserved = '', checked = '', state = '', pending = null, timer, submitting = false;
 
   function show(kind, url) {
@@ -39,7 +42,8 @@
   function check(showAgain = false) {
     const number = input.value.trim();
     if (pending?.number === number) return pending.promise;
-    if (!number || (!editing && /^CLM-[0-9]{6}-[DF]$/.test(number))) {
+    // The server assigns automatic numbers while saving, so there is nothing to reserve.
+    if (!number || (!editing && (auto.value === '1' || PREFIX.test(number)))) {
       checked = number;
       state = 'available';
       return Promise.resolve(state);
@@ -71,6 +75,32 @@
     return current.promise;
   }
 
+  // Show the next running number for a bare prefix such as CLM-202612-F.
+  async function fillNext() {
+    const prefix = input.value.trim();
+    try {
+      const response = await request(prefix, 'next');
+      if (!response.ok) return;
+      const { number } = await response.json();
+      if (input.value.trim() !== prefix) return;
+      input.value = lastAuto = number;
+      auto.value = '1';
+      input.dispatchEvent(new Event('document:auto', { bubbles: true }));
+    } catch {
+      // The server still assigns the number when the form is saved.
+    }
+  }
+
+  // Run when the user finishes editing the number.
+  function settle(showAgain) {
+    if (!editing) {
+      const number = input.value.trim();
+      if (!number || PREFIX.test(number)) return fillNext();
+      input.value = number.replace(/^(CLM-[0-9]{6}-[DF])([0-9]{1,2})$/, (_, prefix, serial) => prefix + serial.padStart(3, '0'));
+    }
+    return check(showAgain);
+  }
+
   if (dialog.dataset.busy) show('busy');
   input.addEventListener('input', () => {
     clearTimeout(timer);
@@ -78,16 +108,27 @@
       release(reserved);
       reserved = '';
     }
+    if (auto) {
+      const value = input.value.trim();
+      const swapped = lastAuto.replace(/-([DF])(?=[0-9]+$)/, (_, letter) => letter === 'D' ? '-F' : '-D');
+      auto.value = value && value === lastAuto ? '1' : '';
+      // Changing only D/F keeps automatic numbering and moves to the other series.
+      if (lastAuto && value === swapped) {
+        input.value = value.replace(/[0-9]+$/, '');
+        fillNext();
+        return;
+      }
+    }
     timer = setTimeout(() => check(), 400);
   });
-  input.addEventListener('change', () => check());
+  input.addEventListener('change', () => settle());
   input.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !editing) {
       event.preventDefault();
-      check(true);
+      settle(true);
     }
   });
-  button?.addEventListener('click', () => check(true));
+  button?.addEventListener('click', () => settle(true));
   form.addEventListener('submit', async event => {
     if (submitting) return;
     event.preventDefault();
@@ -106,5 +147,6 @@
   window.addEventListener('pagehide', () => { if (!leavingForSave) release(reserved); });
   window.addEventListener('pageshow', () => { leavingForSave = false; check(); });
   setInterval(() => { if (editing || reserved || state === 'busy') check(); }, 10000);
-  check();
+  if (!editing && PREFIX.test(input.value.trim())) fillNext();
+  else check();
 })();

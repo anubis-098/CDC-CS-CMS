@@ -2,7 +2,7 @@ from django.contrib.auth.models import User, Permission
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
-from .models import Claim, ClaimItem, DocumentReservation
+from .models import Claim, ClaimItem, DocumentReservation, claim_number_prefix
 
 
 class DocumentNumberTests(TestCase):
@@ -10,7 +10,7 @@ class DocumentNumberTests(TestCase):
         self.admin = User.objects.create_superuser('number-admin', password='Test-Password-951!')
         self.client.force_login(self.admin)
         self.data = {
-            'document_number': 'CLM-202611-D10', 'document_date': '2026-11-10', 'status': 'open',
+            'document_number': 'CLM-202611-D010', 'document_date': '2026-11-10', 'status': 'open',
             'department': '88', 'department_name': 'Warehouse', 'branch': '001',
             'reporter': 'Reporter', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0',
@@ -51,25 +51,26 @@ class DocumentNumberTests(TestCase):
         self.assertEqual(Claim.objects.count(), 1)
         self.assertEqual(ClaimItem.objects.count(), 1)
 
-    def test_new_form_prefills_editable_prefix_and_saves_custom_suffix(self):
+    def test_new_form_prefills_next_number_and_saves_custom_number(self):
         url = reverse('claim_new')
         field = self.client.get(url).context['form']['document_number']
         number = field.value()
-        self.assertEqual(number, f'CLM-{timezone.localdate():%Y%m}-D')
+        self.assertEqual(number, f'CLM-{timezone.localdate():%Y%m}-D001')
         self.assertFalse(field.field.disabled)
         self.assertFalse(Claim.objects.exists())
-        self.assertEqual(self.client.post(url, {**self.data, 'document_number': number + '1'}).status_code, 302)
-        self.assertEqual(Claim.objects.get().number, number + '1')
+        self.assertEqual(self.client.post(url, {**self.data, 'document_number': number[:-3] + '25'}).status_code, 302)
+        self.assertEqual(Claim.objects.get().number, number[:-3] + '025')
+        self.assertEqual(self.client.get(url).context['form']['document_number'].value(), number[:-3] + '026')
 
     def test_prefix_only_generates_unique_suffixes(self):
         url = reverse('claim_new')
-        prefix = self.client.get(url).context['form']['document_number'].value()
+        prefix = claim_number_prefix()
         for _ in range(2):
             self.assertEqual(self.client.post(url, {**self.data, 'document_number': prefix}).status_code, 302)
-        self.assertSetEqual(set(Claim.objects.values_list('number', flat=True)), {prefix + '1', prefix + '2'})
+        self.assertSetEqual(set(Claim.objects.values_list('number', flat=True)), {prefix + '001', prefix + '002'})
         fresh = prefix[:-1] + 'F'
         self.assertEqual(self.client.post(url, {**self.data, 'document_number': fresh}).status_code, 302)
-        self.assertTrue(Claim.objects.filter(number=fresh + '1').exists())
+        self.assertTrue(Claim.objects.filter(number=fresh + '001').exists())
 
     def test_blank_number_is_generated(self):
         self.assertEqual(self.client.post(reverse('claim_new'), {**self.data, 'document_number': ''}).status_code, 302)
@@ -101,12 +102,44 @@ class DocumentNumberTests(TestCase):
 
     def test_automatic_number_skips_a_reserved_manual_number(self):
         url = reverse('claim_new')
-        prefix = self.client.get(url).context['form']['document_number'].value()
+        prefix = claim_number_prefix()
         self.client.post(reverse('document_reservation'), {'number': prefix + '1'})
         other = Client()
         other.force_login(self.admin)
         self.assertEqual(other.post(url, {**self.data, 'document_number': prefix}).status_code, 302)
-        self.assertEqual(Claim.objects.get().number, prefix + '2')
+        self.assertEqual(Claim.objects.get().number, prefix + '002')
+
+    def test_previewed_number_moves_on_when_already_taken(self):
+        url = reverse('claim_new')
+        prefix = claim_number_prefix()
+        data = {**self.data, 'document_number': prefix + '001', 'auto_number': '1', 'interactive_number': '1'}
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        response = self.client.post(url, data, follow=True)
+        self.assertContains(response, f'เลขที่ {prefix}001 ถูกใช้แล้ว ระบบใช้เลขที่ {prefix}002 แทน')
+        self.assertEqual(Claim.objects.count(), 2)
+
+    def test_invalid_form_keeps_automatic_number(self):
+        prefix = claim_number_prefix()
+        response = self.client.post(reverse('claim_new'), {
+            **self.data, 'document_number': prefix + '001', 'auto_number': '1', 'document_date': 'bad',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['auto_number'])
+        self.assertEqual(response.context['form']['document_number'].value(), prefix + '001')
+
+    def test_unpadded_number_from_before_continues_the_series(self):
+        prefix = claim_number_prefix()
+        old = Claim.objects.create(number=prefix + '9', created_by=self.admin, updated_by=self.admin)
+        reservation = reverse('document_reservation')
+        self.assertEqual(self.client.post(reservation, {'number': '', 'action': 'next'}).json()['number'], prefix + '010')
+        for number in (prefix + '9', prefix + '009'):
+            self.assertEqual(self.client.post(reservation, {'number': number}).json()['state'], 'exists')
+        Claim.objects.filter(pk=old.pk).update(number=prefix + '999')
+        self.assertEqual(self.client.post(reservation, {'number': prefix, 'action': 'next'}).json()['number'], prefix + '1000')
+        fresh = prefix[:-1] + 'F'
+        self.assertEqual(self.client.post(reservation, {'number': fresh, 'action': 'next'}).json()['number'], fresh + '001')
+        self.assertEqual(self.client.post(reservation, {'number': 'bad', 'action': 'next'}).status_code, 400)
+        self.assertFalse(DocumentReservation.objects.exists())
 
     def test_add_only_user_cannot_load_or_overwrite_existing(self):
         self.client.post(reverse('claim_new'), self.data)

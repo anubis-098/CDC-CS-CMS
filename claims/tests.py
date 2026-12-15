@@ -35,9 +35,10 @@ class ClaimTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("'=SUM(1,2)", response.content.decode('utf-8-sig'))
 
-    def test_item_required(self):
-        formset = ItemFormSet({'items-TOTAL_FORMS': '0', 'items-INITIAL_FORMS': '0'}, instance=self.claim, prefix='items')
-        self.assertFalse(formset.is_valid())
+    def test_claim_without_items_is_incomplete(self):
+        formset = ItemFormSet({'items-TOTAL_FORMS': '0', 'items-INITIAL_FORMS': '0'}, instance=Claim(), prefix='items')
+        self.assertTrue(formset.is_valid())
+        self.assertEqual(formset.missing_count(), 1)
 
     def test_invalid_post_does_not_create_claim(self):
         self.client.force_login(self.user)

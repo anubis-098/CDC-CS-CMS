@@ -6,9 +6,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db import connection, transaction, IntegrityError
+from django.db import transaction, IntegrityError
 from django.db.models import Q
-from django.db.models.functions import Length
 from django.http import FileResponse, HttpResponse, JsonResponse
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -18,24 +17,16 @@ from django.utils.crypto import salted_hmac
 from django.utils.dateparse import parse_datetime
 from django.shortcuts import get_object_or_404, redirect, render
 from . import history
+from .document_numbers import (
+    NUMBER_PREFIX, allocate_document_number, canonical_number, find_claim, lock_number, next_document_number,
+)
 from .forms import ClaimForm, ItemFormSet
-from .models import Claim, DocumentReservation, claim_number_prefix
+from .models import Claim, DocumentReservation
 from .csv_export import write_claims
 from .excel_export import REPORT_CONTENT_TYPE, write_report
 
 
-NUMBER_PREFIX = re.compile(r'^CLM-[0-9]{6}-[DF]')
 RESERVATION_DURATION = timedelta(seconds=30)
-
-
-def lock_number(number):
-    prefix = NUMBER_PREFIX.match(number)
-    with connection.cursor() as cursor:
-        if prefix:
-            key = int(prefix[0][4:10]) * 2 + int(prefix[0].endswith('F'))
-            cursor.execute('SELECT pg_advisory_xact_lock(%s, %s)', [17228, key])
-        else:
-            cursor.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s, 17228))', [number])
 
 
 def reservation_owner(request):
@@ -44,23 +35,6 @@ def reservation_owner(request):
 
 def reserved_elsewhere(number, owner):
     return DocumentReservation.objects.filter(number=number, expires_at__gt=timezone.now()).exclude(owner=owner).exists()
-
-
-def allocate_document_number(number):
-    prefix = NUMBER_PREFIX.match(number or claim_number_prefix())[0]
-    lock_number(prefix)
-    if number and number != prefix:
-        return number
-    latest = (Claim.objects.filter(number__regex=rf'^{prefix}[1-9][0-9]*$')
-              .order_by(Length('number').desc(), '-number')
-              .values_list('number', flat=True).first())
-    serial = int(latest[len(prefix):]) + 1 if latest else 1
-    reserved = set(DocumentReservation.objects.filter(
-        number__startswith=prefix, expires_at__gt=timezone.now(),
-    ).values_list('number', flat=True))
-    while f'{prefix}{serial}' in reserved:
-        serial += 1
-    return f'{prefix}{serial}'
 
 
 def matches_version(value, claim):
@@ -100,6 +74,8 @@ def claim_status(request, pk):
         claim = get_object_or_404(Claim.objects.select_for_update(), pk=pk)
         if claim.status != previous or not matches_version(request.POST.get('version'), claim):
             return JsonResponse({'error': 'สถานะถูกเปลี่ยนโดยผู้ใช้อื่นแล้ว กรุณาโหลดหน้าใหม่'}, status=409)
+        if claim.missing_count and status not in (claim.status, *Claim.INCOMPLETE_STATUSES):
+            return JsonResponse({'error': f'ยังขาดข้อมูลจำเป็น {claim.missing_count} ช่อง กรุณากรอกให้ครบก่อนเปลี่ยนสถานะ'}, status=400)
         if claim.status != status:
             change = {'field': 'status', 'item': '', 'kind': 'changed', 'old': claim.get_status_display(), 'new': allowed[status]}
             claim.status = status
@@ -123,13 +99,22 @@ def claim_edit(request, pk=None):
 def edit_claim(request, pk):
     reservation_conflict = False
     existing = None
+    data = request.POST.copy() or None
+    # A number the system filled in is only a preview: the final one is assigned while saving.
+    auto_number = not pk
+    preview = ''
     if request.method == 'POST':
-        number = (get_object_or_404(Claim, pk=pk).number if pk
-                  else request.POST.get('document_number', '').strip())
+        number = canonical_number(get_object_or_404(Claim, pk=pk).number if pk
+                                  else request.POST.get('document_number', '').strip())
+        prefix = NUMBER_PREFIX.match(number)
+        auto_number = bool(not pk and prefix and request.POST.get('auto_number') == '1')
+        if auto_number:
+            preview, number = number, prefix[0]
+            data['document_number'] = number
         if number and len(number) <= 40:
             lock_number(number)
             reservation_conflict = reserved_elsewhere(number, reservation_owner(request))
-        existing = Claim.objects.filter(number=number).first() if not pk and number and not reservation_conflict else None
+        existing = find_claim(number) if not pk and number and not reservation_conflict else None
         if existing and request.POST.get('interactive_number') != '1':
             if not request.user.has_perm('claims.change_claim'):
                 raise PermissionDenied
@@ -140,9 +125,9 @@ def edit_claim(request, pk):
     version = request.POST.get('version', '') if request.method == 'POST' else (instance.updated_at.isoformat() if pk else '')
     conflict = bool(pk and request.method == 'POST' and not matches_version(version, instance))
     before = history.snapshot(instance) if request.method == 'POST' else None
-    form = ClaimForm(request.POST or None, instance=instance)
+    form = ClaimForm(data, instance=instance, initial={} if pk or data else {'document_number': next_document_number()})
     branch = request.POST.get('branch', '').strip() if request.method == 'POST' else instance.branch
-    items = ItemFormSet(request.POST or None, instance=instance, prefix='items', form_kwargs={
+    items = ItemFormSet(data, instance=instance, prefix='items', form_kwargs={
         'branch': branch, 'branch_changed': bool(pk and branch != instance.branch),
     })
     if request.method == 'POST':
@@ -154,7 +139,12 @@ def edit_claim(request, pk):
         if form_valid and items_valid and not conflict and not reservation_conflict and not existing:
             try:
                 with transaction.atomic():
+                    missing = len(form.missing) + items.missing_count()
                     claim = form.save(commit=False)
+                    claim.missing_count = missing
+                    incomplete = bool(missing) and claim.status != 'cancelled'
+                    if incomplete:
+                        claim.status = 'processing'
                     if not claim.branch_name:
                         names = {item.wmos_branch_name for item in items.forms if item.wmos_branch_name}
                         if len(names) == 1:
@@ -168,17 +158,25 @@ def edit_claim(request, pk):
                     items.save()
                     history.record(claim, request.user, 'update' if pk else 'create',
                                    history.changes_since(before, claim) if pk else [])
-                    DocumentReservation.objects.filter(number=claim.number, owner=reservation_owner(request)).delete()
+                    DocumentReservation.objects.filter(number=canonical_number(claim.number), owner=reservation_owner(request)).delete()
             except IntegrityError:
-                if not pk and Claim.objects.filter(number=form.cleaned_data['document_number']).exists():
+                if not pk and find_claim(form.cleaned_data['document_number']):
                     form.add_error('document_number', 'เลขที่นี้เพิ่งถูกบันทึกโดยผู้ใช้อื่น กรุณาโหลดเอกสารเดิม')
                 else:
                     raise
             else:
-                messages.success(request, f'บันทึก {claim.number} เรียบร้อยแล้ว')
+                if preview and preview not in (prefix[0], claim.number):
+                    messages.info(request, f'เลขที่ {preview} ถูกใช้แล้ว ระบบใช้เลขที่ {claim.number} แทน')
+                if incomplete:
+                    messages.warning(request, f'บันทึก {claim.number} แล้ว แต่ยังขาดข้อมูลจำเป็น {missing} ช่อง สถานะจึงเป็นกำลังดำเนินการ')
+                else:
+                    messages.success(request, f'บันทึก {claim.number} เรียบร้อยแล้ว')
                 return redirect('claim_edit', pk=claim.pk)
+    if auto_number and data:
+        data['document_number'] = next_document_number(data['document_number'])
     fields = list(form)
     return render(request, 'claims/form.html', {
+        'auto_number': auto_number,
         'form': form, 'items': items, 'claim': instance, 'version': version,
         'conflict': conflict, 'reservation_conflict': reservation_conflict,
         'meta_fields': fields[:3], 'claim_fields': fields[3:16], 'transport_fields': fields[16:],
@@ -196,8 +194,13 @@ def document_reservation(request):
     if not (can_add or can_change):
         raise PermissionDenied
     number = request.POST.get('number', '').strip()
+    if request.POST.get('action') == 'next':
+        if number and not NUMBER_PREFIX.fullmatch(number):
+            return JsonResponse({'state': 'invalid'}, status=400)
+        return JsonResponse({'state': 'next', 'number': next_document_number(number)})
     if not re.fullmatch(r'[\w./-]{1,40}', number):
         return JsonResponse({'state': 'invalid'}, status=400)
+    number = canonical_number(number)
     owner = reservation_owner(request)
     lock_number(number)
     if request.POST.get('action') == 'release':
@@ -206,7 +209,7 @@ def document_reservation(request):
     DocumentReservation.objects.filter(expires_at__lte=timezone.now()).delete()
     if reserved_elsewhere(number, owner):
         return JsonResponse({'state': 'busy'}, status=409)
-    claim = Claim.objects.filter(number=number).first()
+    claim = find_claim(number)
     editing = claim and request.POST.get('claim') == str(claim.pk)
     if claim and not editing:
         return JsonResponse({'state': 'exists', 'url': reverse('claim_edit', args=[claim.pk]) if can_change else None})
@@ -229,7 +232,7 @@ def find_document(request):
     number = request.GET.get('number', '').strip()
     if not number or len(number) > 40:
         return JsonResponse({'error': 'Invalid document number'}, status=400)
-    claim = Claim.objects.filter(number=number).first()
+    claim = find_claim(number)
     if claim is None:
         return JsonResponse({'found': False})
     if not request.user.has_perm('claims.change_claim'):

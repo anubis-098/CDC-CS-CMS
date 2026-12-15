@@ -1,13 +1,18 @@
-from django.contrib.auth.models import Permission, User
+from importlib import import_module
+
+from django.apps import apps
+from django.contrib.auth.models import Group, Permission, User
 from django.test import TestCase
 from django.urls import reverse
+
+from claims.accounts import role_for
 
 
 class AccountManagementTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_superuser('admin', password='Original-Password-951!')
         self.member = User.objects.create_user('member', password='Original-Password-951!')
-        self.payload = {'username': 'newmember', 'first_name': 'New', 'last_name': 'Member', 'email': 'new@example.com', 'role': 'officer', 'is_active': 'on', 'password1': 'Different-Strong-472!word', 'password2': 'Different-Strong-472!word'}
+        self.payload = {'username': 'newmember', 'first_name': 'New', 'last_name': 'Member', 'email': 'new@example.com', 'role': 'staff', 'is_active': 'on', 'password1': 'Different-Strong-472!word', 'password2': 'Different-Strong-472!word'}
 
     def test_non_administrators_denied_get_and_post(self):
         self.member.is_staff = True
@@ -22,7 +27,7 @@ class AccountManagementTests(TestCase):
     def test_anonymous_redirects_to_login(self):
         self.assertEqual(self.client.get(reverse('account_list')).status_code, 302)
 
-    def test_create_account_hashes_password_and_grants_officer(self):
+    def test_create_account_hashes_password_and_grants_staff(self):
         self.client.force_login(self.admin)
         response = self.client.post(reverse('account_new'), self.payload)
         self.assertRedirects(response, reverse('account_list'))
@@ -101,3 +106,26 @@ class AccountManagementTests(TestCase):
         self.assertEqual(self.client.get(reverse('account_list')).status_code, 200)
         response = self.client.get(reverse('account_edit', args=[supervisor.pk]))
         self.assertEqual(response.context['form']['role'].value(), 'supervisor')
+
+
+class StaffGroupMigrationTests(TestCase):
+    def setUp(self):
+        self.migration = import_module('claims.migrations.0012_rename_officer_group_to_staff')
+        self.user = User.objects.create_user('member')
+        self.old = Group.objects.create(name='CDC Officer')
+        self.old.permissions.add(Permission.objects.get(codename='change_claim'))
+        self.user.groups.add(self.old)
+
+    def assert_migrated(self):
+        self.migration.forwards(apps, None)
+        user = User.objects.get(pk=self.user.pk)
+        self.assertEqual(role_for(user), 'staff')
+        self.assertTrue(user.has_perm('claims.change_claim'))
+        self.assertFalse(Group.objects.filter(name='CDC Officer').exists())
+
+    def test_existing_members_keep_role_and_permissions(self):
+        self.assert_migrated()
+
+    def test_merges_when_staff_group_already_exists(self):
+        Group.objects.create(name='CDC Staff')
+        self.assert_migrated()
