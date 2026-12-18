@@ -39,11 +39,15 @@
     if (number) request(number, 'release').catch(() => {});
   }
 
+  // The server assigns automatic numbers while saving, so there is nothing to reserve.
+  function needsServerCheck(number) {
+    return Boolean(number) && (editing || (auto.value !== '1' && !PREFIX.test(number)));
+  }
+
   function check(showAgain = false) {
     const number = input.value.trim();
     if (pending?.number === number) return pending.promise;
-    // The server assigns automatic numbers while saving, so there is nothing to reserve.
-    if (!number || (!editing && (auto.value === '1' || PREFIX.test(number)))) {
+    if (!needsServerCheck(number)) {
       checked = number;
       state = 'available';
       return Promise.resolve(state);
@@ -131,16 +135,22 @@
   button?.addEventListener('click', () => settle(true));
   form.addEventListener('submit', async event => {
     if (submitting) return;
-    event.preventDefault();
     const number = input.value.trim();
+    // Nothing to confirm with the server: let this submit go ahead.
+    if (!needsServerCheck(number)) return;
+    event.preventDefault();
+    const submitter = event.submitter ?? undefined;
     const result = await check(true);
     if (input.value.trim() !== number || !['available', 'reserved'].includes(result)) return;
-    submitting = true;
-    try {
-      form.requestSubmit(event.submitter ?? undefined);
-    } finally {
-      submitting = false;
-    }
+    // Browsers ignore requestSubmit() while the first submit event is still being dispatched.
+    setTimeout(() => {
+      submitting = true;
+      try {
+        form.requestSubmit(submitter);
+      } finally {
+        submitting = false;
+      }
+    });
   });
   let leavingForSave = false;
   form.addEventListener('submit', event => { if (!event.defaultPrevented) leavingForSave = true; });
