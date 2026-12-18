@@ -14,6 +14,9 @@ def claim_number():
     return f'CLM-{timezone.localdate():%d%m%Y}-{uuid.uuid4().hex[:12].upper()}'
 
 
+WAREHOUSE_BU = {'CDC': '890', 'HDC': '894', 'WFDC': '847','MKO': '', 'FC': '', 'OTHER': ''}
+
+
 class Claim(models.Model):
     STATUS = [('open', 'เปิดรายการ'), ('review', 'รอตรวจสอบ'), ('processing', 'กำลังดำเนินการ'), ('closed', 'ปิดรายการ'), ('cancelled', 'ยกเลิก')]
     # Statuses allowed while required values are missing.
@@ -21,19 +24,14 @@ class Claim(models.Model):
     number = models.CharField('เลขที่เอกสาร', max_length=40, unique=True, default=claim_number, editable=False)
     document_date = models.DateField('วันที่เอกสาร', default=timezone.localdate, null=True)
     status = models.CharField('สถานะ', max_length=20, choices=STATUS, default='open')
-    department = models.CharField('รหัสแผนก', max_length=30)
-    department_name = models.CharField('ชื่อแผนก', max_length=150, blank=True)
+    received_date = models.DateField('Receipt Date', null=True, blank=True)
+    received_time = models.TimeField('เวลาลงสินค้าเสร็จ', null=True, blank=True)
     branch = models.CharField('รหัสสาขา', max_length=30)
     branch_name = models.CharField('ชื่อสาขา', max_length=150, blank=True)
-    reporter = models.CharField('ผู้แจ้งเคลม', max_length=150)
-    reporter_position = models.CharField('ตำแหน่งผู้แจ้ง', max_length=100, blank=True)
     approver = models.CharField('ชื่อผู้อนุมัติ (ข้อมูลอ้างอิง)', max_length=150, blank=True)
-    approver_position = models.CharField('ตำแหน่งผู้อนุมัติ', max_length=100, blank=True)
-    received_date = models.DateField('วันที่รับสินค้า', null=True, blank=True)
-    received_time = models.TimeField('เวลารับสินค้า', null=True, blank=True)
-    paper_date = models.DateField('วันที่รับเอกสาร', null=True, blank=True)
-    paper_time = models.TimeField('เวลารับเอกสาร', null=True, blank=True)
-    warehouse = models.CharField('คลังสินค้า', max_length=20, choices=[(x, x) for x in ['CDC', 'MKO', 'FC', 'OTHER']])
+    paper_date = models.DateField('E-mail in', null=True, blank=True)
+    paper_time = models.TimeField('E-mail in Time', null=True, blank=True)
+    warehouse = models.CharField('คลังสินค้า', max_length=20, choices=[(code, f'{code} {bu}'.strip()) for code, bu in WAREHOUSE_BU.items()])
     carrier = models.CharField('บริษัทขนส่ง', max_length=150, blank=True)
     vehicle_code = models.CharField('รหัสรถ', max_length=50, blank=True)
     plate = models.CharField('ทะเบียนรถ', max_length=50, blank=True)
@@ -67,7 +65,7 @@ class ClaimItem(models.Model):
     shipment_no = models.CharField('Shipment No.', max_length=60, blank=True)
     po_no = models.CharField('PO No.', max_length=60, blank=True)
     load = models.DecimalField('Load', max_digits=14, decimal_places=3, null=True, blank=True, validators=[MinValueValidator(Decimal('0'))])
-    st_claim = models.DecimalField('ST claim', max_digits=14, decimal_places=3, null=True, validators=[MinValueValidator(Decimal('0'))])
+    st_claim = models.DecimalField('ST QTY', max_digits=14, decimal_places=3, null=True, validators=[MinValueValidator(Decimal('0'))])
     wmos_last_updated = models.DateTimeField('Last Updated', null=True, blank=True)
     wmos_ops_type = models.CharField('OPS TYPE', max_length=30, blank=True)
     wmos_shipped_mu = models.DecimalField('Shipped QTY (MU)', max_digits=14, decimal_places=3, null=True, blank=True, validators=[MinValueValidator(Decimal('0'))])

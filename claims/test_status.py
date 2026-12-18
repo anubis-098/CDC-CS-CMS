@@ -9,20 +9,20 @@ class ClaimStatusTests(TestCase):
         self.owner = User.objects.create_user('owner')
         self.editor = User.objects.create_user('editor')
         self.editor.user_permissions.add(Permission.objects.get(codename='change_claim'))
-        self.claim = Claim.objects.create(department='88', branch='001', reporter='Reporter', warehouse='CDC', created_by=self.owner, updated_by=self.owner)
+        self.claim = Claim.objects.create(branch='001', driver='Reporter', warehouse='CDC', created_by=self.owner, updated_by=self.owner)
         self.url = reverse('claim_status', args=[self.claim.pk])
         self.client.force_login(self.editor)
 
     def test_updates_status_and_audit_without_changing_other_fields(self):
         created, updated = self.claim.created_at, self.claim.updated_at
-        response = self.client.post(self.url, {'status': 'review', 'previous_status': 'open', 'version': self.claim.updated_at.isoformat(), 'reporter': 'Unexpected'})
+        response = self.client.post(self.url, {'status': 'review', 'previous_status': 'open', 'version': self.claim.updated_at.isoformat(), 'driver': 'Unexpected'})
         self.assertEqual(response.status_code, 200)
         self.claim.refresh_from_db()
         self.assertEqual(self.claim.status, 'review')
         self.assertEqual(self.claim.updated_by, self.editor)
         self.assertGreater(self.claim.updated_at, updated)
         self.assertEqual(self.claim.created_at, created)
-        self.assertEqual(self.claim.reporter, 'Reporter')
+        self.assertEqual(self.claim.driver, 'Reporter')
 
     def test_invalid_and_stale_status_rejected(self):
         self.assertEqual(self.client.post(self.url, {'status': 'invalid', 'previous_status': 'open'}).status_code, 400)

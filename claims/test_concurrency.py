@@ -14,14 +14,14 @@ from .models import Claim, ClaimItem
 class ConcurrentClaimTests(TransactionTestCase):
     def setUp(self):
         self.user = User.objects.create_superuser('concurrent-admin', password='Test-Password-951!')
-        self.claim = Claim.objects.create(department='88', branch='001', reporter='Original', warehouse='CDC', created_by=self.user, updated_by=self.user)
+        self.claim = Claim.objects.create(branch='001', driver='Original', warehouse='CDC', created_by=self.user, updated_by=self.user)
         self.item = ClaimItem.objects.create(claim=self.claim, item_code='SKU', item_name='Product', load=10, st_claim=1)
 
     def payload(self, index, existing=True):
         data = {
             'document_number': self.claim.number if existing else 'CLM-202611-D',
-            'document_date': '2026-11-10', 'status': 'open', 'department': '88',
-            'branch': '001', 'reporter': f'Client {index}', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
+            'document_date': '2026-11-10', 'status': 'open',
+            'branch': '001', 'driver': f'Client {index}', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '1' if existing else '0',
             'items-0-status': 'open', 'items-0-item_code': 'SKU', 'items-0-item_name': 'Product',
             'items-0-st_claim': str(20 + index),
@@ -58,7 +58,7 @@ class ConcurrentClaimTests(TransactionTestCase):
         self.assertEqual(sum(status == 409 for _, status in results), 5)
         self.claim.refresh_from_db()
         self.item.refresh_from_db()
-        self.assertEqual(self.claim.reporter, f'Client {winners[0]}')
+        self.assertEqual(self.claim.driver, f'Client {winners[0]}')
         self.assertEqual(self.item.st_claim, 20 + winners[0])
         self.assertEqual(ClaimItem.objects.count(), 1)
 
@@ -86,12 +86,12 @@ class ConcurrentClaimTests(TransactionTestCase):
         self.assertEqual(result.status_code, 200)
         response = client.post(reverse('claim_edit', args=[self.claim.pk]), self.payload(1))
         self.assertEqual(response.status_code, 409)
-        self.assertEqual(response.context['form']['reporter'].value(), 'Client 1')
+        self.assertEqual(response.context['form']['driver'].value(), 'Client 1')
         self.assertEqual(response.context['version'], token)
         self.assertEqual(client.post(url, {'status': 'closed', 'previous_status': 'review', 'version': token}).status_code, 409)
         self.claim.refresh_from_db()
         self.assertEqual(self.claim.status, 'review')
-        self.assertEqual(self.claim.reporter, 'Original')
+        self.assertEqual(self.claim.driver, 'Original')
 
     def test_missing_version_never_overwrites(self):
         client = Client()

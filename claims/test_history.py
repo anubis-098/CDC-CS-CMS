@@ -12,7 +12,7 @@ class ClaimHistoryTests(TestCase):
         self.user = User.objects.create_superuser('historian')
         self.client.force_login(self.user)
         self.claim = Claim.objects.create(
-            department='88', branch='001', reporter='Reporter', warehouse='CDC',
+            branch='001', driver='Reporter', warehouse='CDC',
             created_by=self.user, updated_by=self.user,
         )
         self.item = ClaimItem.objects.create(
@@ -23,7 +23,7 @@ class ClaimHistoryTests(TestCase):
         data = {
             'version': self.claim.updated_at.isoformat(), 'interactive_number': '1',
             'document_date': self.claim.document_date.isoformat(), 'status': 'open',
-            'department': '88', 'branch': '001', 'reporter': 'Reporter', 'warehouse': 'CDC',
+            'branch': '001', 'driver': 'Reporter', 'warehouse': 'CDC',
             'seal_status': 'ปกติ', 'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '1',
             'items-0-id': str(self.item.pk), 'items-0-claim': str(self.claim.pk),
             'items-0-status': 'open', 'items-0-item_code': 'SKU-1', 'items-0-item_name': 'Product',
@@ -34,14 +34,14 @@ class ClaimHistoryTests(TestCase):
 
     def test_edit_records_claim_and_item_changes(self):
         response = self.client.post(reverse('claim_edit', args=[self.claim.pk]), self.payload(**{
-            'reporter': 'New reporter', 'items-0-st_claim': '2.5',
+            'driver': 'New reporter', 'items-0-st_claim': '2.5',
         }))
         self.assertRedirects(response, reverse('claim_edit', args=[self.claim.pk]))
         entry = ClaimHistory.objects.get()
         self.assertEqual((entry.action, entry.user), ('update', self.user))
         changes = {(change['item'], change['field']): (change['old'], change['new']) for change in entry.changes}
         self.assertEqual(changes, {
-            ('', 'reporter'): ('Reporter', 'New reporter'),
+            ('', 'driver'): ('Reporter', 'New reporter'),
             ('SKU-1', 'st_claim'): ('1', '2.5'),
         })
         page = self.client.get(reverse('claim_edit', args=[self.claim.pk]))
@@ -54,8 +54,8 @@ class ClaimHistoryTests(TestCase):
 
     def test_create_and_status_change_are_recorded(self):
         response = self.client.post(reverse('claim_new'), {
-            'document_number': '', 'document_date': '2026-11-24', 'status': 'open', 'department': '88',
-            'branch': '001', 'reporter': 'Reporter', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
+            'document_number': '', 'document_date': '2026-11-24', 'status': 'open',
+            'branch': '001', 'driver': 'Reporter', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0', 'items-0-status': 'open',
             'items-0-item_code': 'SKU-9', 'items-0-item_name': 'Product', 'items-0-st_claim': '1',
         })

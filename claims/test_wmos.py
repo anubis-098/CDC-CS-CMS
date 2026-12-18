@@ -63,8 +63,8 @@ class WmosReportTests(TestCase):
 
     def create_claim_from_report(self):
         response = self.client.post(reverse('claim_new'), {
-            'document_date': '2026-11-24', 'status': 'open', 'department': '88',
-            'branch': '88126', 'reporter': 'WMoS Tester', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
+            'document_date': '2026-11-24', 'status': 'open',
+            'branch': '88126', 'driver': 'WMoS Tester', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0', 'items-0-status': 'open',
             'items-0-item_code': '919757', 'items-0-po_no': '7000141686',
             'items-0-shipment_no': '890159068',
@@ -111,8 +111,8 @@ class WmosReportTests(TestCase):
         claim = line.claim
         response = self.client.post(reverse('claim_edit', args=[claim.pk]), {
             'document_date': claim.document_date.isoformat(), 'status': claim.status,
-            'department': claim.department, 'branch': claim.branch, 'branch_name': claim.branch_name,
-            'reporter': claim.reporter, 'warehouse': claim.warehouse, 'seal_status': claim.seal_status,
+            'branch': claim.branch, 'branch_name': claim.branch_name,
+            'driver': claim.driver, 'warehouse': claim.warehouse, 'seal_status': claim.seal_status,
             'version': claim.updated_at.isoformat(),
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '1', 'items-0-id': str(line.pk),
             'items-0-item_code': line.item_code, 'items-0-po_no': line.po_no,

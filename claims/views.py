@@ -48,7 +48,7 @@ def filtered(request):
     qs = Claim.objects.select_related('created_by')
     q = request.GET.get('q', '').strip()
     if q:
-        qs = qs.filter(Q(number__icontains=q) | Q(branch__icontains=q) | Q(branch_name__icontains=q) | Q(reporter__icontains=q))
+        qs = qs.filter(Q(number__icontains=q) | Q(branch__icontains=q) | Q(branch_name__icontains=q))
     status = request.GET.get('status', '')
     if status:
         qs = qs.filter(status=status)
@@ -175,11 +175,12 @@ def edit_claim(request, pk):
     if auto_number and data:
         data['document_number'] = next_document_number(data['document_number'])
     fields = list(form)
+    transport = next(index for index, field in enumerate(fields) if field.name == 'carrier')
     return render(request, 'claims/form.html', {
         'auto_number': auto_number,
         'form': form, 'items': items, 'claim': instance, 'version': version,
         'conflict': conflict, 'reservation_conflict': reservation_conflict,
-        'meta_fields': fields[:3], 'claim_fields': fields[3:16], 'transport_fields': fields[16:],
+        'meta_fields': fields[:3], 'claim_fields': fields[3:transport], 'transport_fields': fields[transport:],
         'history': history.entries(instance) if instance.pk else [],
     }, status=409 if conflict or reservation_conflict else 200)
 

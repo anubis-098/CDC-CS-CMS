@@ -11,10 +11,8 @@ from .models import Claim, ClaimItem, ProductMaster, StoreMaster
 
 # Suggest complete saved combinations rather than guessing a related value.
 LOOKUP_GROUPS = {
-    'department': (Claim, ('department', 'department_name')),
     'branch': (Claim, ('branch', 'branch_name')),
-    'reporter': (Claim, ('reporter', 'reporter_position')),
-    'approver': (Claim, ('approver', 'approver_position')),
+    'approver': (Claim, ('approver',)),
     'vehicle': (Claim, ('vehicle_code', 'plate', 'vehicle_type', 'carrier')),
     'product': (ClaimItem, ('item_code', 'item_name', 'supplier')),
 }

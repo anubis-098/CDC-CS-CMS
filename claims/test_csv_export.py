@@ -16,8 +16,8 @@ class FullCsvExportTests(TestCase):
         self.user = User.objects.create_superuser('csv-admin', password='Test-Password-951!')
         self.client.force_login(self.user)
         self.claim = Claim.objects.create(
-            number='CSV-001', department='88', department_name='คลังสินค้า', branch='001', branch_name='บางนา',
-            reporter='ผู้แจ้ง', reporter_position='เจ้าหน้าที่', approver='ผู้อนุมัติ', approver_position='หัวหน้า',
+            number='CSV-001', branch='001', branch_name='บางนา',
+            approver='ผู้อนุมัติ',
             received_date=date(2026, 11, 10), received_time=time(9, 30), paper_date=date(2026, 11, 11), paper_time=time(10, 15),
             warehouse='CDC', carrier='CJ Logistics', vehicle_code='TRK-01', plate='1กข 1234', vehicle_type='6 ล้อ',
             driver='ผู้ขับรถ', seal_status='ชำรุด', seal_code='SEAL-01', extra_info='บรรทัดแรก, "ข้อความ"\nบรรทัดสอง',
@@ -45,9 +45,9 @@ class FullCsvExportTests(TestCase):
             self.assertEqual(len(row), len(CLAIM_COLUMNS) + 1 + len(ITEM_COLUMNS))
             self.assertEqual(row['เลขที่เอกสาร'], 'CSV-001')
             self.assertEqual(row['ชื่อสาขา'], 'บางนา')
-            self.assertEqual(row['ตำแหน่งผู้แจ้ง'], 'เจ้าหน้าที่')
-            self.assertEqual(row['วันที่รับสินค้า'], '2026-11-10')
-            self.assertEqual(row['เวลารับสินค้า'], '09:30:00')
+            self.assertEqual(row['ผู้อนุมัติ'], 'ผู้อนุมัติ')
+            self.assertEqual(row['Receipt Date'], '2026-11-10')
+            self.assertEqual(row['เวลาลงสินค้าเสร็จ'], '09:30:00')
             self.assertEqual(row['ทะเบียนรถ'], '1กข 1234')
             self.assertEqual(row['ข้อมูลเพิ่มเติม'], self.claim.extra_info)
             self.assertEqual(row['รหัสสินค้า'], f'SKU-{index}')

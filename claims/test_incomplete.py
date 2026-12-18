@@ -10,8 +10,8 @@ class IncompleteClaimTests(TestCase):
         self.user = User.objects.create_superuser('member')
         self.client.force_login(self.user)
         self.complete = {
-            'document_date': '2026-12-15', 'status': 'open', 'department': '88', 'branch': '001',
-            'reporter': 'Reporter', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
+            'document_date': '2026-12-15', 'status': 'open', 'branch': '001',
+            'warehouse': 'CDC', 'seal_status': 'ปกติ',
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0', 'items-0-status': 'open',
             'items-0-item_code': 'SKU', 'items-0-item_name': 'Product', 'items-0-st_claim': '0',
         }
@@ -25,7 +25,7 @@ class IncompleteClaimTests(TestCase):
         self.assertEqual(self.create()[0].status, 'open')
 
     def test_each_missing_value_forces_processing(self):
-        for name in ('document_date', 'status', 'department', 'branch', 'reporter', 'warehouse', 'seal_status',
+        for name in ('document_date', 'status', 'branch', 'warehouse', 'seal_status',
                      'items-0-status', 'items-0-item_code', 'items-0-item_name', 'items-0-st_claim'):
             with self.subTest(name=name):
                 claim, response = self.create(**{name: ''})
@@ -52,16 +52,16 @@ class IncompleteClaimTests(TestCase):
         self.assertEqual((claim.status, claim.items.count()), ('processing', 0))
 
     def test_cancelled_claim_may_stay_incomplete(self):
-        self.assertEqual(self.create(status='cancelled', reporter='')[0].status, 'cancelled')
+        self.assertEqual(self.create(status='cancelled', warehouse='')[0].status, 'cancelled')
 
     def test_completing_later_accepts_the_chosen_status(self):
-        claim, _ = self.create(reporter='')
+        claim, _ = self.create(warehouse='')
         item = claim.items.get()
         data = {**self.complete, 'version': claim.updated_at.isoformat(), 'status': 'review',
                 'items-INITIAL_FORMS': '1', 'items-0-id': item.pk}
         self.assertEqual(self.client.post(reverse('claim_edit', args=[claim.pk]), data).status_code, 302)
         claim.refresh_from_db()
-        self.assertEqual((claim.status, claim.reporter), ('review', 'Reporter'))
+        self.assertEqual((claim.status, claim.warehouse), ('review', 'CDC'))
 
     def change_status(self, claim, status):
         claim.refresh_from_db()
@@ -70,7 +70,7 @@ class IncompleteClaimTests(TestCase):
         }).status_code
 
     def test_list_status_is_locked_until_complete(self):
-        claim, _ = self.create(reporter='')
+        claim, _ = self.create(warehouse='')
         for status in ('open', 'review', 'closed'):
             self.assertEqual(self.change_status(claim, status), 400)
         page = self.client.get(reverse('claim_list'))

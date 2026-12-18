@@ -1,0 +1,27 @@
+from django.contrib.auth.models import User
+from django.test import TestCase
+from django.urls import reverse
+
+
+class ClaimFormLayoutTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_superuser('layout-admin'))
+
+    def test_claim_section_order_and_labels(self):
+        response = self.client.get(reverse('claim_new'))
+        fields = response.context['claim_fields']
+        self.assertEqual([field.name for field in fields], [
+            'received_date', 'received_time', 'branch', 'branch_name', 'approver',
+            'paper_date', 'paper_time', 'warehouse',
+        ])
+        self.assertEqual([str(field.label) for field in fields[:2]], ['Receipt Date', 'เวลาลงสินค้าเสร็จ'])
+        self.assertEqual([str(field.label) for field in fields[5:7]], ['E-mail in', 'E-mail in Time'])
+        self.assertEqual(response.context['transport_fields'][0].name, 'carrier')
+
+    def test_warehouse_choices_show_bu_number(self):
+        response = self.client.get(reverse('claim_new'))
+        self.assertContains(response, '<option value="CDC">CDC 890</option>', html=True)
+
+    def test_item_quantity_label(self):
+        response = self.client.get(reverse('claim_new'))
+        self.assertEqual(str(response.context['items'].forms[0]['st_claim'].label), 'ST QTY')

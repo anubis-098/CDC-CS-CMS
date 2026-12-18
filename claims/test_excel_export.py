@@ -18,8 +18,8 @@ class ExcelExportTests(TestCase):
         self.user.user_permissions.add(Permission.objects.get(codename='view_claim'))
         self.client.force_login(self.user)
         self.claim = Claim.objects.create(
-            number='CLM-TEST', department='CDC', branch='88067', branch_name='Mae Sai',
-            reporter='Reporter', plate='65-2138', driver='Driver', created_by=self.user,
+            number='CLM-TEST', branch='88067', branch_name='Mae Sai',
+            plate='65-2138', driver='Driver', created_by=self.user,
             updated_by=self.user,
         )
         StoreMaster.objects.create(number='67', code='88067', name='Mae Sai')

@@ -24,10 +24,8 @@ erDiagram
     string number UK
     date document_date
     string status
-    string department
     string branch
     string warehouse
-    string reporter
     string carrier
     string plate
     datetime created_at
@@ -45,7 +43,7 @@ erDiagram
   }
 ```
 
-Diff เป็นค่าคำนวณ ไม่จัดเก็บซ้ำ ชื่อแผนก สาขา ขนส่ง และผู้อนุมัติยังเป็น snapshot ในเอกสาร เพื่อเก็บรายละเอียดตามเวลาที่กรอก ในรุ่นที่มี master data ให้เพิ่ม foreign key ควบคู่ snapshot ตามนโยบายข้อมูลขององค์กร
+Diff เป็นค่าคำนวณ ไม่จัดเก็บซ้ำ สาขา ขนส่ง และผู้อนุมัติยังเป็น snapshot ในเอกสาร เพื่อเก็บรายละเอียดตามเวลาที่กรอก ในรุ่นที่มี master data ให้เพิ่ม foreign key ควบคู่ snapshot ตามนโยบายข้อมูลขององค์กร
 
 ## แนวหน้าจอ
 
@@ -57,7 +55,7 @@ Diff เป็นค่าคำนวณ ไม่จัดเก็บซ้�
 
 ## ขั้นต่อไปที่ต้องตกลงกับเจ้าของกระบวนการ
 
-1. ความหมายของ ST claim และกรณีที่มากกว่า Load: รุ่นนี้อนุญาต Diff ติดลบตามสูตรต้นฉบับ
+1. ความหมายของ ST QTY และกรณีที่มากกว่า Load: รุ่นนี้อนุญาต Diff ติดลบตามสูตรต้นฉบับ
 2. ตารางสิทธิ์ Reporter / Reviewer / Approver / Administrator และขอบเขตสาขา
 3. เงื่อนไขเปลี่ยนสถานะ ย้อนกลับ ยกเลิก และล็อกเอกสารปิดแล้ว
 4. เลขเอกสารรันตามปี/คลัง และการป้องกันเลขซ้ำระหว่าง transaction

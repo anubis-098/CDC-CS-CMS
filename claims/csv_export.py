@@ -7,12 +7,10 @@ from django.utils import timezone
 
 CLAIM_COLUMNS = [
     ('number', 'เลขที่เอกสาร'), ('document_date', 'วันที่เอกสาร'), ('status', 'สถานะเอกสาร'),
-    ('department', 'รหัสแผนก'), ('department_name', 'ชื่อแผนก'),
+    ('received_date', 'Receipt Date'), ('received_time', 'เวลาลงสินค้าเสร็จ'),
     ('branch', 'รหัสสาขา'), ('branch_name', 'ชื่อสาขา'),
-    ('reporter', 'ผู้แจ้งเคลม'), ('reporter_position', 'ตำแหน่งผู้แจ้ง'),
-    ('approver', 'ผู้อนุมัติ'), ('approver_position', 'ตำแหน่งผู้อนุมัติ'),
-    ('received_date', 'วันที่รับสินค้า'), ('received_time', 'เวลารับสินค้า'),
-    ('paper_date', 'วันที่รับเอกสาร'), ('paper_time', 'เวลารับเอกสาร'),
+    ('approver', 'ผู้อนุมัติ'),
+    ('paper_date', 'E-mail in'), ('paper_time', 'E-mail in Time'),
     ('warehouse', 'คลังสินค้า'), ('carrier', 'บริษัทขนส่ง'),
     ('vehicle_code', 'รหัสรถ'), ('plate', 'ทะเบียนรถ'), ('vehicle_type', 'ประเภทรถ'),
     ('driver', 'พนักงานขับรถ'), ('seal_status', 'สภาพซีล'), ('seal_code', 'รหัสซีล'),
@@ -23,7 +21,7 @@ CLAIM_COLUMNS = [
 ITEM_COLUMNS = [
     ('status', 'สถานะรายการสินค้า'), ('load_no', 'Load No.'), ('item_code', 'รหัสสินค้า'),
     ('item_name', 'ชื่อสินค้า'), ('supplier', 'Supplier'), ('shipment_no', 'Shipment ID'),
-    ('po_no', 'PO No.'), ('load', 'Load'), ('st_claim', 'ST claim'), ('diff', 'Diff'),
+    ('po_no', 'PO No.'), ('load', 'Load'), ('st_claim', 'ST QTY'), ('diff', 'Diff'),
     ('reason', 'Reason'), ('remark', 'หมายเหตุสินค้า'),
     ('wmos_last_updated', 'WMoS Last Updated'), ('wmos_ops_type', 'WMoS OPS TYPE'),
     ('wmos_shipped_mu', 'Shipped QTY (MU)'), ('wmos_shipped_cs', 'Shipped QTY (CS)'),

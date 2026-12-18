@@ -49,7 +49,7 @@ class HistoryInline(admin.TabularInline):
 class ClaimAdmin(admin.ModelAdmin):
     list_display = ['number', 'document_date', 'branch', 'warehouse', 'status']
     list_filter = ['status', 'warehouse']
-    search_fields = ['number', 'branch', 'reporter']
+    search_fields = ['number', 'branch', 'branch_name']
     readonly_fields = ['number', 'created_by', 'updated_by', 'created_at', 'updated_at']
     inlines = [ItemInline, HistoryInline]
 

@@ -8,7 +8,7 @@ from .models import Claim, ClaimItem
 class ClaimTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_superuser('tester', password='test-only-password')
-        self.claim = Claim.objects.create(department='88', branch='001', reporter='Tester', warehouse='CDC', created_by=self.user, updated_by=self.user)
+        self.claim = Claim.objects.create(branch='001', driver='Tester', warehouse='CDC', created_by=self.user, updated_by=self.user)
         ClaimItem.objects.create(claim=self.claim, item_code='SKU-1', item_name='=SUM(1,2)', load=Decimal('12.000'), wmos_shipped_mu=Decimal('10.125'), st_claim=Decimal('2.010'))
 
     def test_login_required(self):
@@ -42,13 +42,13 @@ class ClaimTests(TestCase):
 
     def test_invalid_post_does_not_create_claim(self):
         self.client.force_login(self.user)
-        response = self.client.post('/claims/new/', {'department': '88'})
+        response = self.client.post('/claims/new/', {'branch': '001'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Claim.objects.count(), 1)
 
     def test_item_limit_counts_only_items_kept(self):
         empty_claim = Claim.objects.create(
-            department='88', branch='001', reporter='Tester', warehouse='CDC',
+            branch='001', driver='Tester', warehouse='CDC',
             created_by=self.user, updated_by=self.user,
         )
         payload = {'items-TOTAL_FORMS': '16', 'items-INITIAL_FORMS': '0'}
@@ -89,7 +89,7 @@ class ClaimTests(TestCase):
         self.assertContains(response, 'id="print"')
 
     def test_selected_csv_excludes_other_claims(self):
-        other = Claim.objects.create(department='88', branch='002', reporter='Other', warehouse='CDC', created_by=self.user, updated_by=self.user)
+        other = Claim.objects.create(branch='002', driver='Other', warehouse='CDC', created_by=self.user, updated_by=self.user)
         ClaimItem.objects.create(claim=other, item_code='OTHER-SKU', item_name='Other', load=1, st_claim=0)
         self.client.force_login(self.user)
         response = self.client.get(f'/claims/{self.claim.pk}/export/')
