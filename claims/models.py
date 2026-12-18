@@ -5,16 +5,13 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 
-
 def claim_number_prefix():
     return f'CLM-{timezone.localdate():%Y%m}-D'
-
 
 def claim_number():
     return f'CLM-{timezone.localdate():%d%m%Y}-{uuid.uuid4().hex[:12].upper()}'
 
-
-WAREHOUSE_BU = {'CDC': '890', 'HDC': '894', 'WFDC': '847','MKO': '', 'FC': '', 'OTHER': ''}
+WAREHOUSE_BU = {'CDC Dry': '890','CDC Fresh': '920', 'HDC': '894', 'WFDC': '847','MKO': '', 'FC': '', 'OTHER': ''}
 
 
 class Claim(models.Model):

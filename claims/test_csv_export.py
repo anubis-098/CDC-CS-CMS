@@ -19,7 +19,7 @@ class FullCsvExportTests(TestCase):
             number='CSV-001', branch='001', branch_name='บางนา',
             approver='ผู้อนุมัติ',
             received_date=date(2026, 11, 10), received_time=time(9, 30), paper_date=date(2026, 11, 11), paper_time=time(10, 15),
-            warehouse='CDC', carrier='CJ Logistics', vehicle_code='TRK-01', plate='1กข 1234', vehicle_type='6 ล้อ',
+            warehouse='CDC Dry', carrier='CJ Logistics', vehicle_code='TRK-01', plate='1กข 1234', vehicle_type='6 ล้อ',
             driver='ผู้ขับรถ', seal_status='ชำรุด', seal_code='SEAL-01', extra_info='บรรทัดแรก, "ข้อความ"\nบรรทัดสอง',
             created_by=self.user, updated_by=self.user,
         )

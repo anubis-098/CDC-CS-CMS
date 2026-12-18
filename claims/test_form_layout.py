@@ -20,7 +20,7 @@ class ClaimFormLayoutTests(TestCase):
 
     def test_warehouse_choices_show_bu_number(self):
         response = self.client.get(reverse('claim_new'))
-        self.assertContains(response, '<option value="CDC">CDC 890</option>', html=True)
+        self.assertContains(response, '<option value="CDC Dry">CDC Dry 890</option>', html=True)
 
     def test_item_quantity_label(self):
         response = self.client.get(reverse('claim_new'))

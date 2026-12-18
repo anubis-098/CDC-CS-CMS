@@ -12,7 +12,7 @@ class DocumentNumberTests(TestCase):
         self.data = {
             'document_number': 'CLM-202611-D010', 'document_date': '2026-11-10', 'status': 'open',
             'branch': '001', 'driver': 'Warehouse',
-            'warehouse': 'CDC', 'seal_status': 'ปกติ',
+            'warehouse': 'CDC Dry', 'seal_status': 'ปกติ',
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0',
             'items-0-status': 'open', 'items-0-item_code': 'SKU-1', 'items-0-item_name': 'Product',
             'items-0-load': '10', 'items-0-st_claim': '1',

@@ -9,7 +9,7 @@ class ClaimStatusTests(TestCase):
         self.owner = User.objects.create_user('owner')
         self.editor = User.objects.create_user('editor')
         self.editor.user_permissions.add(Permission.objects.get(codename='change_claim'))
-        self.claim = Claim.objects.create(branch='001', driver='Reporter', warehouse='CDC', created_by=self.owner, updated_by=self.owner)
+        self.claim = Claim.objects.create(branch='001', driver='Reporter', warehouse='CDC Dry', created_by=self.owner, updated_by=self.owner)
         self.url = reverse('claim_status', args=[self.claim.pk])
         self.client.force_login(self.editor)
 

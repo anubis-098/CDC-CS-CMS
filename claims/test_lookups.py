@@ -11,7 +11,7 @@ class SuggestionsTests(TestCase):
         self.user = User.objects.create_superuser('lookup-admin', password='Test-Password-951!')
         self.claim = Claim.objects.create(
             branch='001', branch_name='บางนา',
-            approver='สมชาย', warehouse='CDC',
+            approver='สมชาย', warehouse='CDC Dry',
             created_by=self.user, updated_by=self.user,
         )
         self.client.force_login(self.user)
@@ -57,7 +57,7 @@ class SuggestionsTests(TestCase):
 
     def test_limit_to_ten_suggestions(self):
         for index in range(12):
-            Claim.objects.create(approver=f'สม {index}', branch='001', warehouse='CDC', created_by=self.user, updated_by=self.user)
+            Claim.objects.create(approver=f'สม {index}', branch='001', warehouse='CDC Dry', created_by=self.user, updated_by=self.user)
         self.assertEqual(len(self.search().json()['results']), 10)
 
     def test_dynamic_item_form_has_lookup_metadata(self):
@@ -72,7 +72,7 @@ class SuggestionsTests(TestCase):
         data = {
             'document_date': '2026-11-10', 'status': 'open',
             'branch': '009', 'branch_name': 'New branch',
-            'approver': 'ZZ approver', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
+            'approver': 'ZZ approver', 'warehouse': 'CDC Dry', 'seal_status': 'ปกติ',
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0',
             'items-0-status': 'open', 'items-0-item_code': 'NEW-SKU',
             'items-0-item_name': 'New product', 'items-0-load': '12', 'items-0-st_claim': '1',

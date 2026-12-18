@@ -64,7 +64,7 @@ class WmosReportTests(TestCase):
     def create_claim_from_report(self):
         response = self.client.post(reverse('claim_new'), {
             'document_date': '2026-11-24', 'status': 'open',
-            'branch': '88126', 'driver': 'WMoS Tester', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
+            'branch': '88126', 'driver': 'WMoS Tester', 'warehouse': 'CDC Dry', 'seal_status': 'ปกติ',
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0', 'items-0-status': 'open',
             'items-0-item_code': '919757', 'items-0-po_no': '7000141686',
             'items-0-shipment_no': '890159068',

@@ -14,14 +14,14 @@ from .models import Claim, ClaimItem
 class ConcurrentClaimTests(TransactionTestCase):
     def setUp(self):
         self.user = User.objects.create_superuser('concurrent-admin', password='Test-Password-951!')
-        self.claim = Claim.objects.create(branch='001', driver='Original', warehouse='CDC', created_by=self.user, updated_by=self.user)
+        self.claim = Claim.objects.create(branch='001', driver='Original', warehouse='CDC Dry', created_by=self.user, updated_by=self.user)
         self.item = ClaimItem.objects.create(claim=self.claim, item_code='SKU', item_name='Product', load=10, st_claim=1)
 
     def payload(self, index, existing=True):
         data = {
             'document_number': self.claim.number if existing else 'CLM-202611-D',
             'document_date': '2026-11-10', 'status': 'open',
-            'branch': '001', 'driver': f'Client {index}', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
+            'branch': '001', 'driver': f'Client {index}', 'warehouse': 'CDC Dry', 'seal_status': 'ปกติ',
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '1' if existing else '0',
             'items-0-status': 'open', 'items-0-item_code': 'SKU', 'items-0-item_name': 'Product',
             'items-0-st_claim': str(20 + index),

@@ -11,7 +11,7 @@ class IncompleteClaimTests(TestCase):
         self.client.force_login(self.user)
         self.complete = {
             'document_date': '2026-12-15', 'status': 'open', 'branch': '001',
-            'warehouse': 'CDC', 'seal_status': 'ปกติ',
+            'warehouse': 'CDC Dry', 'seal_status': 'ปกติ',
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0', 'items-0-status': 'open',
             'items-0-item_code': 'SKU', 'items-0-item_name': 'Product', 'items-0-st_claim': '0',
         }
@@ -61,7 +61,7 @@ class IncompleteClaimTests(TestCase):
                 'items-INITIAL_FORMS': '1', 'items-0-id': item.pk}
         self.assertEqual(self.client.post(reverse('claim_edit', args=[claim.pk]), data).status_code, 302)
         claim.refresh_from_db()
-        self.assertEqual((claim.status, claim.warehouse), ('review', 'CDC'))
+        self.assertEqual((claim.status, claim.warehouse), ('review', 'CDC Dry'))
 
     def change_status(self, claim, status):
         claim.refresh_from_db()

@@ -12,7 +12,7 @@ class ClaimHistoryTests(TestCase):
         self.user = User.objects.create_superuser('historian')
         self.client.force_login(self.user)
         self.claim = Claim.objects.create(
-            branch='001', driver='Reporter', warehouse='CDC',
+            branch='001', driver='Reporter', warehouse='CDC Dry',
             created_by=self.user, updated_by=self.user,
         )
         self.item = ClaimItem.objects.create(
@@ -23,7 +23,7 @@ class ClaimHistoryTests(TestCase):
         data = {
             'version': self.claim.updated_at.isoformat(), 'interactive_number': '1',
             'document_date': self.claim.document_date.isoformat(), 'status': 'open',
-            'branch': '001', 'driver': 'Reporter', 'warehouse': 'CDC',
+            'branch': '001', 'driver': 'Reporter', 'warehouse': 'CDC Dry',
             'seal_status': 'ปกติ', 'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '1',
             'items-0-id': str(self.item.pk), 'items-0-claim': str(self.claim.pk),
             'items-0-status': 'open', 'items-0-item_code': 'SKU-1', 'items-0-item_name': 'Product',
@@ -55,7 +55,7 @@ class ClaimHistoryTests(TestCase):
     def test_create_and_status_change_are_recorded(self):
         response = self.client.post(reverse('claim_new'), {
             'document_number': '', 'document_date': '2026-11-24', 'status': 'open',
-            'branch': '001', 'driver': 'Reporter', 'warehouse': 'CDC', 'seal_status': 'ปกติ',
+            'branch': '001', 'driver': 'Reporter', 'warehouse': 'CDC Dry', 'seal_status': 'ปกติ',
             'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '0', 'items-0-status': 'open',
             'items-0-item_code': 'SKU-9', 'items-0-item_name': 'Product', 'items-0-st_claim': '1',
         })
