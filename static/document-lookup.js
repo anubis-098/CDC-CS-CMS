@@ -126,12 +126,6 @@
     timer = setTimeout(() => check(), 400);
   });
   input.addEventListener('change', () => settle());
-  input.addEventListener('keydown', event => {
-    if (event.key === 'Enter' && !editing) {
-      event.preventDefault();
-      settle(true);
-    }
-  });
   button?.addEventListener('click', () => settle(true));
   form.addEventListener('submit', async event => {
     if (submitting) return;

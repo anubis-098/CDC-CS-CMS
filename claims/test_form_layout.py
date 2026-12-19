@@ -11,11 +11,11 @@ class ClaimFormLayoutTests(TestCase):
         response = self.client.get(reverse('claim_new'))
         fields = response.context['claim_fields']
         self.assertEqual([field.name for field in fields], [
-            'received_date', 'received_time', 'branch', 'branch_name', 'approver',
-            'paper_date', 'paper_time', 'warehouse',
+            'received_date', 'received_time', 'branch', 'branch_name',
+            'paper_date', 'paper_time', 'warehouse', 'approver',
         ])
         self.assertEqual([str(field.label) for field in fields[:2]], ['Receipt Date', 'เวลาลงสินค้าเสร็จ'])
-        self.assertEqual([str(field.label) for field in fields[5:7]], ['E-mail in', 'E-mail in Time'])
+        self.assertEqual([str(field.label) for field in fields[4:6]], ['E-mail in', 'E-mail in Time'])
         self.assertEqual(response.context['transport_fields'][0].name, 'carrier')
 
     def test_warehouse_choices_show_bu_number(self):
