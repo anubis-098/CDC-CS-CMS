@@ -212,3 +212,86 @@ class WmosReportTests(TestCase):
         form = ClaimItemForm(data, branch='88126')
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.save(commit=False).diff, 18)
+
+
+class WmosMergeTests(TestCase):
+    HEADER = ['Shipment ID', 'POT No.', 'Last Updated', 'Store No.', 'Store Name', 'Item',
+              'Description', 'Sup Code', 'Sup Name', 'Shipped QTY (MU)', 'Shipped QTY (CS)', 'OPS TYPE']
+
+    def setUp(self):
+        self.user = User.objects.create_superuser('wmos-merge')
+        self.client.force_login(self.user)
+
+    def upload(self, rows, name='report.xlsx'):
+        """Upload rows of (shipment, store, item, shipped MU)."""
+        book = Workbook()
+        sheet = book.active
+        sheet.title = 'Manifest summary'
+        sheet.append(self.HEADER)
+        for shipment, store, item, quantity in rows:
+            sheet.append([shipment, 'PO1', '21-11-2026 00:03', store, 'Store', item,
+                          'Item', 'S1', 'Supplier', quantity, quantity, 'XD'])
+        buffer = BytesIO()
+        book.save(buffer)
+        response = self.client.post(reverse('wmos_upload'), {'report': SimpleUploadedFile(name, buffer.getvalue())})
+        self.assertRedirects(response, reverse('master_data'))
+
+    def saved(self):
+        return sorted(WmosReportRow.objects.values_list('shipment', 'store', 'item', 'shipped_mu'))
+
+    def test_new_shipments_are_added_to_saved_rows(self):
+        self.upload([('S1', '126', 'A', 1), ('S1', '126', 'B', 2)])
+        self.upload([('S2', '126', 'A', 3)], name='second.xlsx')
+        self.assertEqual(self.saved(), [('S1', '126', 'A', 1), ('S1', '126', 'B', 2), ('S2', '126', 'A', 3)])
+        latest = WmosImport.objects.first()
+        self.assertEqual((latest.filename, latest.row_count, latest.removed_count, latest.total_count),
+                         ('second.xlsx', 1, 0, 3))
+        self.assertEqual(WmosImport.objects.count(), 2)
+
+    def test_shipment_in_new_file_replaces_saved_rows_of_that_store_only(self):
+        self.upload([('S1', '126', 'A', 1), ('S1', '126', 'B', 2), ('S1', '127', 'A', 4), ('S9', '126', 'A', 9)])
+        self.upload([('S1', '126', 'A', 5)])
+        self.assertEqual(self.saved(), [('S1', '126', 'A', 5), ('S1', '127', 'A', 4), ('S9', '126', 'A', 9)])
+        self.assertEqual(WmosImport.objects.first().removed_count, 2)
+
+    def test_same_file_twice_does_not_duplicate_rows(self):
+        rows = [('S1', '126', 'A', 1), ('S1', '126', 'A', 1)]
+        self.upload(rows)
+        self.upload(rows)
+        self.assertEqual(len(self.saved()), 2)
+        self.assertEqual(WmosImport.objects.first().removed_count, 2)
+
+    def test_rows_of_one_shipment_across_batches_are_all_kept(self):
+        rows = [('S1', '126', f'I{index}', 1) for index in range(2100)]
+        self.upload(rows)
+        self.upload(rows)
+        self.assertEqual(WmosReportRow.objects.count(), 2100)
+
+    def test_clear_removes_rows_and_is_recorded(self):
+        self.upload([('S1', '126', 'A', 1), ('S2', '126', 'A', 1)])
+        self.assertEqual(self.client.get(reverse('wmos_clear')).status_code, 405)
+        page = self.client.post(reverse('wmos_clear'), follow=True)
+        self.assertRedirects(page, reverse('master_data'))
+        self.assertFalse(WmosReportRow.objects.exists())
+        entry = WmosImport.objects.first()
+        self.assertEqual((entry.action, entry.removed_count, entry.total_count), (WmosImport.CLEAR, 2, 0))
+        self.assertContains(page, 'ล้างข้อมูล Report แล้ว 2 แถว')
+        self.assertContains(page, 'ประวัติการอัปโหลด')
+        self.assertContains(page, 'ลบ 2 แถว')
+        self.assertContains(page, 'report.xlsx')
+        self.assertContains(page, 'ข้อมูลในระบบ 0 แถว')
+
+    def test_clear_requires_manage_permission(self):
+        self.upload([('S1', '126', 'A', 1)])
+        staff = User.objects.create_user('wmos-staff')
+        self.client.force_login(staff)
+        self.assertEqual(self.client.post(reverse('wmos_clear')).status_code, 403)
+        self.assertEqual(WmosReportRow.objects.count(), 1)
+
+    def test_history_lists_newest_first_with_counts(self):
+        self.upload([('S1', '126', 'A', 1)], name='first.xlsx')
+        self.upload([('S1', '126', 'A', 2), ('S2', '126', 'A', 2)], name='second.xlsx')
+        page = self.client.get(reverse('master_data')).content.decode()
+        self.assertLess(page.index('second.xlsx'), page.index('first.xlsx'))
+        self.assertIn('เพิ่ม 2 แถว · แทนที่ 1 แถว', page)
+        self.assertIn('ข้อมูลในระบบ 2 แถว', page)

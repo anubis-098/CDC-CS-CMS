@@ -5,9 +5,11 @@ from zipfile import BadZipFile
 
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.contrib import messages
+from django.db import connection, transaction
 from django.db.models import Q
 from django.http import JsonResponse
+from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -128,34 +130,71 @@ def report_batches(upload, update=None):
             yield batch
 
 
+def lock_report_rows():
+    """Let one upload or clear change the report at a time; lookups can still read it."""
+    with connection.cursor() as cursor:
+        cursor.execute(f'LOCK TABLE {WmosReportRow._meta.db_table} IN SHARE ROW EXCLUSIVE MODE')
+
+
+def remove_shipments(pairs):
+    """Delete saved rows for these (store, shipment) pairs and return how many were removed."""
+    if not pairs:
+        return 0
+    stores, shipments = zip(*pairs)
+    table = WmosReportRow._meta.db_table
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f'DELETE FROM {table} WHERE (store, shipment) IN '
+            '(SELECT * FROM unnest(%s::varchar[], %s::varchar[]))',
+            [list(stores), list(shipments)],
+        )
+        return cursor.rowcount
+
+
 @transaction.atomic
-def replace_report(upload, user, update=None, filename=None):
+def merge_report(upload, user, update=None, filename=None):
+    """Add a report to the saved rows.
+
+    Each shipment of a store in the file replaces that store's saved rows for the shipment,
+    so a newer report updates it and the same file uploaded twice adds nothing twice.
+    Shipments that are not in the file stay as they were.
+    """
     filename = filename or upload.name
-    latest, _ = WmosImport.objects.update_or_create(pk=1, defaults={'filename': filename, 'uploaded_by': user})
-    WmosReportRow.objects.all().delete()
-    count = 0
+    lock_report_rows()
+    seen, count, removed = set(), 0, 0
     for batch in report_batches(upload, update):
+        # Rows already added from this file must stay, so replace each shipment only once.
+        pairs = {(row.store, row.shipment) for row in batch} - seen
+        removed += remove_shipments(pairs)
+        seen |= pairs
         WmosReportRow.objects.bulk_create(batch)
         count += len(batch)
     if not count:
         raise WorkbookError('ไม่พบข้อมูลในชีต Manifest summary')
-    latest.row_count = count
-    latest.save(update_fields=['row_count'])
     if update:
         update(99, 'กำลังยืนยันการบันทึก Report')
-    logger.info('WMoS report replaced from %s by %s: %s rows', filename, user, count)
-    return count
+    entry = WmosImport.objects.create(
+        filename=filename, uploaded_by=user, row_count=count, removed_count=removed,
+        total_count=WmosReportRow.objects.count(),
+    )
+    logger.info('WMoS report merged from %s by %s: %s rows, %s replaced, %s saved',
+                filename, user, count, removed, entry.total_count)
+    return entry
+
+
+def upload_message(entry):
+    return f'อัปโหลด Report สำเร็จ {entry.row_count:,} แถว แทนที่ข้อมูลเดิม {entry.removed_count:,} แถว'
 
 
 def import_report_file(path, filename, user, update):
     try:
         with open(path, 'rb') as report:
-            count = replace_report(report, user, update, filename=filename)
+            entry = merge_report(report, user, update, filename=filename)
     except WorkbookError:
         raise
     except READ_ERRORS as error:
         raise WorkbookError(READ_ERROR_MESSAGE) from error
-    return f'อัปโหลด Report สำเร็จ {count:,} แถว'
+    return upload_message(entry)
 
 
 @login_required
@@ -175,15 +214,29 @@ def upload_report(request):
         update = track_upload(request)
         update(0, 'กำลังตรวจสอบไฟล์ Report')
         try:
-            count = replace_report(upload, request.user, update)
+            entry = merge_report(upload, request.user, update)
         except WorkbookError as error:
             error_message = str(error)
         except READ_ERRORS:
             error_message = READ_ERROR_MESSAGE
         else:
             update(100, 'บันทึก Report เรียบร้อย')
-            return upload_result(request, f'อัปโหลด Report สำเร็จ {count:,} แถว', success=True)
+            return upload_result(request, upload_message(entry), success=True)
     return upload_result(request, error_message, success=False)
+
+
+@login_required
+@permission_required(MANAGE_PERMISSION, raise_exception=True)
+@require_POST
+def clear_report(request):
+    """Delete every saved report row. Claims keep the WMoS values they saved."""
+    with transaction.atomic():
+        lock_report_rows()
+        removed, _ = WmosReportRow.objects.all().delete()
+        WmosImport.objects.create(action=WmosImport.CLEAR, uploaded_by=request.user, removed_count=removed)
+    logger.info('WMoS report cleared by %s: %s rows', request.user, removed)
+    messages.success(request, f'ล้างข้อมูล Report แล้ว {removed:,} แถว')
+    return redirect('master_data')
 
 
 def find_report_store(branch):

@@ -85,7 +85,9 @@
     'ยังไม่มีข้อมูลที่นำเข้าสำเร็จ': 'No master data has been imported yet', 'รายงาน Manhattan WMoS': 'Manhattan WMoS report',
     'ไฟล์ .xlsx ที่มีชีต Manifest summary เช่น Report_wmos.xlsx': '.xlsx file with a Manifest summary sheet, such as Report_wmos.xlsx',
     'ไฟล์ Report (.xlsx)': 'Report file (.xlsx)', 'อัปโหลด Report': 'Upload report', 'แถว': 'rows',
-    'ยังไม่มีรายงานที่นำเข้าสำเร็จ': 'No report has been imported yet', 'กำลังอัปโหลด': 'Uploading',
+    'ยังไม่มีรายงานที่นำเข้าสำเร็จ': 'No report has been imported yet', 'ล้างข้อมูล Report': 'Clear report data', 'ประวัติการอัปโหลด': 'Upload history', 'ล้างข้อมูล': 'Cleared',
+    'ข้อมูลจะถูกเพิ่มต่อจากเดิม Shipment ของสาขาที่อยู่ในไฟล์ใหม่จะแทนที่ข้อมูลเดิมของ Shipment นั้น': 'New files add to the saved data. A store\'s shipment in the new file replaces the saved rows of that shipment.',
+    'ล้างข้อมูล Report ทั้งหมดในระบบหรือไม่? เอกสารเคลมที่บันทึกแล้วยังเก็บข้อมูล WMoS ของตัวเองไว้': 'Clear all report data? Saved claims keep their own WMoS values.', 'กำลังอัปโหลด': 'Uploading',
     'สาขา (Store)': 'Stores', 'สินค้า (Item)': 'Items', 'รายการ': 'records',
     'ค้นหาด้วยเลข รหัส หรือชื่อสาขา': 'Search by store number, code, or name',
     'ค้นหาด้วยเลข Item คำอธิบาย หรือ Supplier': 'Search by item number, description, or supplier',
@@ -218,6 +220,11 @@
     [/^ตรวจและบันทึกถึงแถว ([\d,]+)$/, 'Validated and saved through row $1.'],
     [/^เลือกไฟล์ Report \.xlsx ขนาดไม่เกิน (\d+) MB$/, 'Select a report .xlsx file up to $1 MB.'],
     [/^อัปโหลด Report สำเร็จ ([\d,]+) แถว$/, 'Report uploaded successfully with $1 rows.'],
+    [/^อัปโหลด Report สำเร็จ ([\d,]+) แถว แทนที่ข้อมูลเดิม ([\d,]+) แถว$/, 'Report uploaded: $1 rows added, $2 saved rows replaced.'],
+    [/^ล้างข้อมูล Report แล้ว ([\d,]+) แถว$/, 'Report data cleared: $1 rows.'],
+    [/^ข้อมูลในระบบ ([\d,]+) แถว$/, '$1 rows saved'],
+    [/^ลบ ([\d,]+) แถว$/, '$1 rows removed'],
+    [/^เพิ่ม ([\d,]+) แถว · แทนที่ ([\d,]+) แถว$/, '$1 rows added · $2 replaced'],
   ];
   const language = localStorage.getItem('cdc-language') || document.documentElement.lang;
   const english = language === 'en';

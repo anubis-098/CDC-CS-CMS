@@ -14,6 +14,13 @@
     percent.textContent = `${value}%`;
   }
 
+  document.querySelectorAll('form[data-confirm]').forEach(form => {
+    form.addEventListener('submit', event => {
+      const message = form.dataset.confirm;
+      if (!confirm(window.cdcTranslate?.(message) ?? message)) event.preventDefault();
+    });
+  });
+
   dialog.addEventListener('cancel', event => {
     if (uploading) event.preventDefault();
   });

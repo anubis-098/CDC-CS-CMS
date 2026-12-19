@@ -30,4 +30,17 @@
 html[data-theme='dark'] .master-upload-dialog { background: var(--theme-surface); color: var(--text); }
 html[data-theme='dark'] .master-upload-card .master-upload-button,
 html[data-theme='dark'] .master-tab-selected[aria-current] { background: var(--upload-accent); border-color: var(--upload-accent); color: #fff !important; }
+.wmos-merge-note { margin-top: -8px !important; font-size: 12px; }
+.wmos-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.master-upload-card .danger-button { color: #b52b36; border-color: #f0c4c8; }
+.master-upload-card .danger-button:hover:not(:disabled) { background: #ffeded; }
+.master-upload-card .button:disabled { opacity: .5; cursor: not-allowed; }
+.wmos-history-title { margin: 16px 0 8px; font-size: 14px; font-weight: 600; }
+.wmos-history { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+.wmos-history li { display: grid; gap: 2px; padding: 9px 12px; border-top: 1px solid var(--line); font-size: 12px; overflow-wrap: anywhere; }
+.wmos-history li:first-child { border-top: 0; }
+.wmos-history small { color: var(--muted); }
+.wmos-history-clear strong { color: #b52b36; }
+html[data-theme='dark'] .master-upload-card .danger-button { color: #ff9aa3; border-color: #6b3a40; }
+html[data-theme='dark'] .master-upload-card .danger-button:hover:not(:disabled) { background: #3a2226; }
 @media (max-width: 720px) { .master-upload-grid { grid-template-columns: minmax(0, 1fr); gap: 0; } }

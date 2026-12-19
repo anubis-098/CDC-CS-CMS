@@ -149,10 +149,21 @@ class WmosReportRow(models.Model):
 
 
 class WmosImport(models.Model):
-    filename = models.CharField(max_length=255)
-    uploaded_at = models.DateTimeField(auto_now=True)
+    """One entry per WMoS report upload or clear, newest first."""
+    UPLOAD, CLEAR = 'upload', 'clear'
+    action = models.CharField(max_length=10, choices=[(UPLOAD, 'อัปโหลด'), (CLEAR, 'ล้างข้อมูล')], default=UPLOAD)
+    filename = models.CharField(max_length=255, blank=True)
+    uploaded_at = models.DateTimeField(default=timezone.now, db_index=True)
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    # Rows read from the file.
     row_count = models.PositiveIntegerField(default=0)
+    # Saved rows removed: replaced by the file's shipments, or all rows when clearing.
+    removed_count = models.PositiveIntegerField(default=0)
+    # Rows saved after this entry.
+    total_count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['-uploaded_at', '-pk']
 
 
 class UserPreference(models.Model):

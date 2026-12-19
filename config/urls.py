@@ -34,6 +34,7 @@ urlpatterns = [
 
     path('manage/master-data/', master_data.manage_master_data, name='master_data'),
     path('manage/master-data/wmos/', wmos.upload_report, name='wmos_upload'),
+    path('manage/master-data/wmos/clear/', wmos.clear_report, name='wmos_clear'),
     path('manage/master-data/progress/<uuid:upload_id>/', upload_progress, name='upload_progress'),
     path('manage/accounts/', accounts.account_list, name='account_list'),
     path('manage/accounts/new/', accounts.account_edit, name='account_new'),

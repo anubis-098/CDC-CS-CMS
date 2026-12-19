@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 MAX_UPLOAD_MB = 60
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024**2
 MAX_UNCOMPRESSED_MB = 700
+WMOS_HISTORY_SIZE = 20
 
 
 class WorkbookError(ValueError):
@@ -246,6 +247,6 @@ def manage_master_data(request):
     return render(request, 'claims/master_data.html', {
         'form': form, 'latest': latest, 'section': section, 'query': query,
         'category': category, 'categories': categories, 'page': page,
-        'wmos_latest': WmosImport.objects.select_related('uploaded_by').filter(pk=1).first(),
+        'wmos_history': WmosImport.objects.select_related('uploaded_by')[:WMOS_HISTORY_SIZE],
         'can_manage': can_manage,
     })
