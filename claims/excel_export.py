@@ -1,5 +1,5 @@
 from copy import copy
-from datetime import date
+from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from itertools import islice
 from pathlib import Path
@@ -9,8 +9,10 @@ from django.utils import timezone
 from openpyxl import Workbook, load_workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from .csv_export import CLAIM_COLUMNS
 from .master_data import store_number
 from .models import ProductMaster, StoreMaster
 from .wmos import single_report_value
@@ -21,6 +23,9 @@ REPORT_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheet
 HEADER_ROWS = 5
 DATA_STYLE_ROW = 6
 STYLE_ATTRIBUTES = ('font', 'fill', 'border', 'alignment', 'number_format', 'protection')
+DOCUMENT_SHEET = 'ข้อมูลเอกสาร'
+DOCUMENT_COLUMNS = [*CLAIM_COLUMNS, ('item_count', 'จำนวนรายการสินค้า')]
+NUMBER_FORMATS = {date: 'dd/mm/yyyy', datetime: 'dd/mm/yyyy hh:mm', time: 'hh:mm'}
 
 
 def report_date(value):
@@ -125,9 +130,59 @@ def data_cell(sheet, style, value):
     return cell
 
 
+def user_label(user):
+    full_name = user.get_full_name()
+    return f'{user.username} ({full_name})' if full_name else user.username
+
+
+def document_value(claim, name, items):
+    if name == 'item_count':
+        return len(items)
+    value = getattr(claim, name)
+    display = getattr(claim, f'get_{name}_display', None)
+    if display:
+        return display()
+    if name in ('created_by', 'updated_by'):
+        return user_label(value)
+    if isinstance(value, datetime):
+        # Excel has no time zones, so show Bangkok time as the column header says.
+        return timezone.localtime(value).replace(tzinfo=None)
+    return value
+
+
+def document_sheet(workbook):
+    """A sheet with every document's header fields, one row per document."""
+    sheet = workbook.create_sheet(DOCUMENT_SHEET)
+    sheet.freeze_panes = 'B2'
+    for column, (name, label) in enumerate(DOCUMENT_COLUMNS, 1):
+        sheet.column_dimensions[get_column_letter(column)].width = 32 if name == 'extra_info' else max(14, len(label) + 4)
+    font, fill = Font(bold=True, color='FFFFFF'), PatternFill('solid', fgColor='006BB6')
+    header = []
+    for _, label in DOCUMENT_COLUMNS:
+        cell = WriteOnlyCell(sheet, value=label)
+        cell.font, cell.fill = font, fill
+        header.append(cell)
+    sheet.append(header)
+    return sheet
+
+
+def document_cells(sheet, claim, items):
+    cells = []
+    for name, _ in DOCUMENT_COLUMNS:
+        cell = WriteOnlyCell(sheet, value=report_value(document_value(claim, name, items)))
+        if isinstance(cell.value, str):
+            cell.data_type = 's'
+        elif type(cell.value) in NUMBER_FORMATS:
+            cell.number_format = NUMBER_FORMATS[type(cell.value)]
+        cells.append(cell)
+    return cells
+
+
 def write_report(output, claims):
     workbook = Workbook(write_only=True)
     sheet, header, data_styles = report_sheet(workbook)
+    documents = document_sheet(workbook)
+    document_rows = 1
     for row in header:
         sheet.append(row)
     last_row = HEADER_ROWS
@@ -144,6 +199,8 @@ def write_report(output, claims):
                     ProductMaster.objects.alias(lower_code=Lower('code')).filter(lower_code__in=product_codes)}
         for claim, group in zip(batch, items):
             store = store_codes.get(claim.branch.lower()) or store_numbers.get(store_number(claim.branch))
+            documents.append(document_cells(documents, claim, group))
+            document_rows += 1
             for item in group or (None,):
                 product = products.get(item.item_code.lower()) if item else None
                 values = report_row(claim, item, store, product)
@@ -152,4 +209,5 @@ def write_report(output, claims):
                 last_row += 1
     # Write-only sheets emit the filter after the rows, so the final range is known here.
     sheet.auto_filter.ref = f'A{HEADER_ROWS}:{get_column_letter(len(data_styles))}{last_row}'
+    documents.auto_filter.ref = f'A1:{get_column_letter(len(DOCUMENT_COLUMNS))}{document_rows}'
     workbook.save(output)

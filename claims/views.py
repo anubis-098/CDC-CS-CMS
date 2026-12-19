@@ -27,6 +27,7 @@ from .excel_export import REPORT_CONTENT_TYPE, write_report
 
 
 RESERVATION_DURATION = timedelta(seconds=30)
+MAX_SELECTED = 500
 
 
 def reservation_owner(request):
@@ -263,10 +264,16 @@ def export_csv(request, pk=None):
 def export_excel(request, pk=None):
     claims = filtered(request)
     filename = 'cdc-claims.xlsx'
+    selected = request.GET.getlist('id')
     if pk is not None:
         claim = get_object_or_404(Claim, pk=pk)
-        claims = Claim.objects.filter(pk=pk).select_related('created_by')
+        claims = Claim.objects.filter(pk=pk)
         filename = f"{re.sub(r'[^A-Za-z0-9_.-]', '_', claim.number)}.xlsx"
+    elif selected:
+        # Documents ticked on the list page; any value that is not an id is ignored.
+        claims = Claim.objects.filter(pk__in=[int(value) for value in selected[:MAX_SELECTED] if value.isdecimal()])
+        filename = 'cdc-claims-selected.xlsx'
+    claims = claims.select_related('created_by', 'updated_by')
     # Spool the workbook to disk; FileResponse closes the file when the download ends.
     output = TemporaryFile()
     write_report(output, claims.prefetch_related('items').iterator(chunk_size=500))

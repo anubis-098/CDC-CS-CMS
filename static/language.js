@@ -34,7 +34,7 @@
     'ข้อมูลเพิ่มเติม': 'Additional information', 'รหัสสินค้า': 'Item code', 'ชื่อสินค้า': 'Item name',
     'หมายเหตุ': 'Remarks', 'ลบรายการนี้': 'Delete item', 'เปิดรายการ': 'Open', 'รอตรวจสอบ': 'Pending review',
     'กำลังดำเนินการ': 'In progress', 'ปิดรายการ': 'Closed', 'ปิดรายการแล้ว': 'Closed', 'ยกเลิก': 'Cancelled',
-    'ทุกสถานะ': 'All statuses', 'ค้นหา': 'Search', 'ล้างตัวกรอง': 'Clear filters', 'เอกสารทั้งหมด': 'All documents',
+    'ทุกสถานะ': 'All statuses', 'ค้นหา': 'Search', 'ล้างตัวกรอง': 'Clear filters', 'เอกสารทั้งหมด': 'All documents', 'สาขา': 'Branch', 'ส่งออก Excel ที่เลือก': 'Export selected to Excel', 'เลือกเอกสารทั้งหมดในหน้านี้': 'Select all documents on this page', 'ยังไม่ได้เลือกเอกสาร': 'No documents selected',
     'วันที่': 'Date', 'คลัง': 'Warehouse', 'เปิด': 'Open',
     'ก่อนหน้า': 'Previous', 'ถัดไป': 'Next', 'ยังไม่มีรายการเคลม': 'No claims yet',
     'เลือกเอกสาร': 'Select a document', 'เลือกดำเนินการ': 'Actions',
@@ -174,13 +174,15 @@
     'นำเข้าไม่สำเร็จ กรุณาตรวจสอบไฟล์และลองอีกครั้ง': 'The import failed. Check the file and try again.',
   };
   const thaiLabels = {
-    'Export Excel': 'ส่งออก Excel', 'CLAIM DIRECTORY': 'ทะเบียนเอกสารเคลม',
+    'Export Excel': 'ส่งออก Excel', 'Export selected to Excel': 'ส่งออก Excel ที่เลือก', 'CLAIM DIRECTORY': 'ทะเบียนเอกสารเคลม',
     'PRINT & EXPORT': 'พิมพ์และส่งออก', 'CLAIM DRY': 'เคลมสินค้า Dry',
     'WORKSPACE': 'พื้นที่ทำงาน', 'CDC WORKSPACE': 'พื้นที่ทำงาน CDC',
     'ADMINISTRATOR': 'ผู้ดูแลระบบ', 'Print / พิมพ์เอกสาร': 'พิมพ์เอกสาร',
     'Role': 'บทบาท', 'Supplier': 'ผู้จัดจำหน่าย', 'Reason': 'เหตุผล',
   };
   const dynamicTranslations = [
+    [/^เลือก ([\d,]+) รายการ$/, '$1 selected'],
+    [/^เลือก (\S+)$/, 'Select $1'],
     [/^สถานะเอกสาร (.+)$/, 'Document status $1'],
     [/^เปิด (.+)$/, 'Open $1'],
     [/^เลือกสี (#.+)$/, 'Select color $1'],
