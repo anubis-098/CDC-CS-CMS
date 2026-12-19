@@ -63,30 +63,6 @@ def claim_list(request):
 
 
 @login_required
-@permission_required('claims.change_claim', raise_exception=True)
-@require_POST
-def claim_status(request, pk):
-    status = request.POST.get('status', '')
-    previous = request.POST.get('previous_status', '')
-    allowed = dict(Claim.STATUS)
-    if status not in allowed or previous not in allowed:
-        return JsonResponse({'error': 'สถานะไม่ถูกต้อง'}, status=400)
-    with transaction.atomic():
-        claim = get_object_or_404(Claim.objects.select_for_update(), pk=pk)
-        if claim.status != previous or not matches_version(request.POST.get('version'), claim):
-            return JsonResponse({'error': 'สถานะถูกเปลี่ยนโดยผู้ใช้อื่นแล้ว กรุณาโหลดหน้าใหม่'}, status=409)
-        if claim.missing_count and status not in (claim.status, *Claim.INCOMPLETE_STATUSES):
-            return JsonResponse({'error': f'ยังขาดข้อมูลจำเป็น {claim.missing_count} ช่อง กรุณากรอกให้ครบก่อนเปลี่ยนสถานะ'}, status=400)
-        if claim.status != status:
-            change = {'field': 'status', 'item': '', 'kind': 'changed', 'old': claim.get_status_display(), 'new': allowed[status]}
-            claim.status = status
-            claim.updated_by = request.user
-            claim.save(update_fields=['status', 'updated_by', 'updated_at'])
-            history.record(claim, request.user, 'status', [change])
-    return JsonResponse({'status': claim.status, 'label': claim.get_status_display(), 'version': claim.updated_at.isoformat()})
-
-
-@login_required
 def claim_edit(request, pk=None):
     if not request.user.has_perm('claims.change_claim' if pk else 'claims.add_claim'):
         raise PermissionDenied

@@ -77,22 +77,6 @@ class ConcurrentClaimTests(TransactionTestCase):
         claim = Claim.objects.get(number='CLM-202611-D100')
         self.assertEqual(claim.items.count(), 1)
 
-    def test_status_change_invalidates_open_form_and_old_status_requests(self):
-        client = Client()
-        client.force_login(self.user)
-        url = reverse('claim_status', args=[self.claim.pk])
-        token = self.claim.updated_at.isoformat()
-        result = client.post(url, {'status': 'review', 'previous_status': 'open', 'version': token})
-        self.assertEqual(result.status_code, 200)
-        response = client.post(reverse('claim_edit', args=[self.claim.pk]), self.payload(1))
-        self.assertEqual(response.status_code, 409)
-        self.assertEqual(response.context['form']['driver'].value(), 'Client 1')
-        self.assertEqual(response.context['version'], token)
-        self.assertEqual(client.post(url, {'status': 'closed', 'previous_status': 'review', 'version': token}).status_code, 409)
-        self.claim.refresh_from_db()
-        self.assertEqual(self.claim.status, 'review')
-        self.assertEqual(self.claim.driver, 'Original')
-
     def test_missing_version_never_overwrites(self):
         client = Client()
         client.force_login(self.user)

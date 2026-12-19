@@ -52,7 +52,7 @@ class ClaimHistoryTests(TestCase):
         self.client.post(reverse('claim_edit', args=[self.claim.pk]), self.payload())
         self.assertFalse(ClaimHistory.objects.exists())
 
-    def test_create_and_status_change_are_recorded(self):
+    def test_create_is_recorded(self):
         response = self.client.post(reverse('claim_new'), {
             'document_number': '', 'document_date': '2026-11-24', 'status': 'open',
             'branch': '001', 'driver': 'Reporter', 'warehouse': 'CDC Dry', 'seal_status': 'ปกติ',
@@ -62,10 +62,3 @@ class ClaimHistoryTests(TestCase):
         self.assertEqual(response.status_code, 302)
         claim = Claim.objects.exclude(pk=self.claim.pk).get()
         self.assertEqual(list(claim.history.values_list('action', flat=True)), ['create'])
-        self.client.post(reverse('claim_status', args=[claim.pk]), {
-            'status': 'review', 'previous_status': 'open', 'version': claim.updated_at.isoformat(),
-        })
-        latest = claim.history.first()
-        self.assertEqual(latest.action, 'status')
-        self.assertEqual(latest.changes[0]['old'], 'เปิดรายการ')
-        self.assertEqual(latest.changes[0]['new'], 'รอตรวจสอบ')

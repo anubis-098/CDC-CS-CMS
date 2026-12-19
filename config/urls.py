@@ -19,7 +19,6 @@ urlpatterns = [
     path('claims/', views.claim_list, name='claim_list'),
     path('claims/new/', views.claim_edit, name='claim_new'),
     path('claims/<int:pk>/', views.claim_edit, name='claim_edit'),
-    path('claims/<int:pk>/status/', views.claim_status, name='claim_status'),
     path('claims/document-reservation/', views.document_reservation, name='document_reservation'),
     path('claims/find-document/', views.find_document, name='find_document'),
     path('claims/suggestions/', suggestions, name='claim_suggestions'),

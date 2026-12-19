@@ -55,11 +55,10 @@ body { background: #f8fafc; }
 @media print { .mobile-language, .language-toggle { display: none !important; } }
 input::placeholder, textarea::placeholder { color: #c5cdd6; opacity: 1; }
 .print-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.claim-status-form { margin: 0; min-width: 155px; }
-.status-select { width: auto; min-width: 155px; cursor: pointer; border: 1px solid #d7e0ea; padding-right: 24px; }
-.status-select:disabled { cursor: wait; opacity: .65; }
-.status-message { display: block; font-size: 11px; color: #247a52; white-space: normal; max-width: 220px; }
-.status-error { color: #b42330; }
+.claim-table th { padding: 8px 12px; }
+.claim-table td { padding: 6px 12px; line-height: 1.35; }
+.claim-table td small { margin-top: 1px; }
+.claim-table .missing-note { color: #b42330; }
 .button.clear-form-button { background: #d92d3b; border-color: #d92d3b; color: white; }
 .button.clear-form-button:hover { background: #b42330; border-color: #b42330; }
 #undo-clear[hidden] { display: none; }

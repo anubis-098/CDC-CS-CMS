@@ -63,30 +63,19 @@ class IncompleteClaimTests(TestCase):
         claim.refresh_from_db()
         self.assertEqual((claim.status, claim.warehouse), ('review', 'CDC Dry'))
 
-    def change_status(self, claim, status):
-        claim.refresh_from_db()
-        return self.client.post(reverse('claim_status', args=[claim.pk]), {
-            'status': status, 'previous_status': claim.status, 'version': claim.updated_at.isoformat(),
-        }).status_code
-
-    def test_list_status_is_locked_until_complete(self):
+    def test_list_shows_status_and_missing_count_without_a_control(self):
         claim, _ = self.create(warehouse='')
-        for status in ('open', 'review', 'closed'):
-            self.assertEqual(self.change_status(claim, status), 400)
         page = self.client.get(reverse('claim_list'))
-        self.assertContains(page, '<option value="closed" disabled>ปิดรายการ</option>', html=True)
+        self.assertContains(page, '<span class="badge processing">กำลังดำเนินการ</span>', html=True)
         self.assertContains(page, 'ยังขาดข้อมูลจำเป็น 1 ช่อง')
-        self.assertEqual(self.change_status(claim, 'cancelled'), 200)
-        self.assertEqual(self.change_status(claim, 'closed'), 400)
-        self.assertEqual(self.change_status(claim, 'processing'), 200)
-
-        claim.refresh_from_db()
-        data = {**self.complete, 'version': claim.updated_at.isoformat(), 'status': 'processing',
+        self.assertNotContains(page, 'status-select')
+        self.assertEqual(self.client.post(f'/claims/{claim.pk}/status/', {'status': 'closed'}).status_code, 404)
+        data = {**self.complete, 'version': claim.updated_at.isoformat(), 'status': 'closed',
                 'items-INITIAL_FORMS': '1', 'items-0-id': claim.items.get().pk}
         self.assertEqual(self.client.post(reverse('claim_edit', args=[claim.pk]), data).status_code, 302)
-        self.assertNotContains(self.client.get(reverse('claim_list')), 'ยังขาดข้อมูลจำเป็น')
-        self.assertEqual(self.change_status(claim, 'closed'), 200)
-        self.assertNotIn('missing_count', [c['field'] for entry in claim.history.all() for c in entry.changes])
+        page = self.client.get(reverse('claim_list'))
+        self.assertNotContains(page, 'ยังขาดข้อมูลจำเป็น')
+        self.assertContains(page, '<span class="badge closed">ปิดรายการ</span>', html=True)
 
     def test_unresolved_ops_type_stays_incomplete_on_resave(self):
         for ops in ('NM', 'XD'):
