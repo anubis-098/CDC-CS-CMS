@@ -15,7 +15,7 @@ class ClaimFormLayoutTests(TestCase):
             'paper_date', 'paper_time', 'warehouse', 'approver',
         ])
         self.assertEqual([str(field.label) for field in fields[:2]], ['Receipt Date', 'เวลาลงสินค้าเสร็จ'])
-        self.assertEqual([str(field.label) for field in fields[4:6]], ['E-mail in', 'E-mail in Time'])
+        self.assertEqual([str(field.label) for field in fields[4:6]], ['E-mail in Date', 'E-mail in Time'])
         self.assertEqual(response.context['transport_fields'][0].name, 'carrier')
 
     def test_warehouse_choices_show_bu_number(self):

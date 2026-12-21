@@ -25,7 +25,7 @@ class Claim(models.Model):
     received_time = models.TimeField('เวลาลงสินค้าเสร็จ', null=True, blank=True)
     branch = models.CharField('รหัสสาขา', max_length=30)
     branch_name = models.CharField('ชื่อสาขา', max_length=150, blank=True)
-    paper_date = models.DateField('E-mail in', null=True, blank=True)
+    paper_date = models.DateField('E-mail in Date', null=True, blank=True)
     paper_time = models.TimeField('E-mail in Time', null=True, blank=True)
     warehouse = models.CharField('คลังสินค้า', max_length=20, choices=[(code, f'{code} {bu}'.strip()) for code, bu in WAREHOUSE_BU.items()])
     approver = models.CharField('ชื่อผู้อนุมัติ (ข้อมูลอ้างอิง)', max_length=150, blank=True)

@@ -10,7 +10,7 @@ CLAIM_COLUMNS = [
     ('received_date', 'Receipt Date'), ('received_time', 'เวลาลงสินค้าเสร็จ'),
     ('branch', 'รหัสสาขา'), ('branch_name', 'ชื่อสาขา'),
     ('approver', 'ผู้อนุมัติ'),
-    ('paper_date', 'E-mail in'), ('paper_time', 'E-mail in Time'),
+    ('paper_date', 'E-mail in Date'), ('paper_time', 'E-mail in Time'),
     ('warehouse', 'คลังสินค้า'), ('carrier', 'บริษัทขนส่ง'),
     ('vehicle_code', 'รหัสรถ'), ('plate', 'ทะเบียนรถ'), ('vehicle_type', 'ประเภทรถ'),
     ('driver', 'พนักงานขับรถ'), ('seal_status', 'สภาพซีล'), ('seal_code', 'รหัสซีล'),
