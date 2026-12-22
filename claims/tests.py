@@ -67,9 +67,12 @@ class ClaimTests(TestCase):
         self.assertTrue(formset.is_valid(), formset.errors)
         self.assertEqual(formset.empty_form.fields['shipment_no'].label, 'Shipment ID')
         self.assertTrue(formset.empty_form.fields['wmos_shipped_mu'].disabled)
-        self.assertEqual(formset.empty_form.fields['wmos_ops_type'].label, 'OPS TYPE')
-        self.assertNotIn('readonly', formset.empty_form.fields['wmos_ops_type'].widget.attrs)
-        for name in ('load', 'load_no', 'wmos_last_updated', 'wmos_shipped_cs'):
+        names = list(formset.empty_form.fields)
+        position = names.index('item_name')
+        self.assertEqual(names[position:position + 3], ['item_name', 'lot', 'seal_number'])
+        for name in ('lot', 'seal_number'):
+            self.assertTrue(formset.empty_form.fields[name].disabled)
+        for name in ('status', 'wmos_ops_type', 'load', 'load_no', 'wmos_last_updated', 'wmos_shipped_cs'):
             self.assertNotIn(name, formset.empty_form.fields)
         self.assertEqual(formset.save()[0].reason, 'สินค้าส่งขาด')
 
@@ -87,6 +90,8 @@ class ClaimTests(TestCase):
         self.assertContains(response, self.claim.number)
         self.assertContains(response, 'SKU-1')
         self.assertContains(response, 'id="print"')
+        self.assertContains(response, '<tr><td>1</td>')
+        self.assertNotContains(response, '# / สถานะ')
 
     def test_selected_csv_excludes_other_claims(self):
         other = Claim.objects.create(branch='002', driver='Other', warehouse='CDC Dry', created_by=self.user, updated_by=self.user)

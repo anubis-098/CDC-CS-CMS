@@ -19,7 +19,7 @@ CLAIM_COLUMNS = [
     ('updated_at', 'วันที่แก้ไขล่าสุด (Asia/Bangkok)'),
 ]
 ITEM_COLUMNS = [
-    ('status', 'สถานะรายการสินค้า'), ('load_no', 'Load No.'), ('item_code', 'รหัสสินค้า'),
+    ('load_no', 'Load No.'), ('item_code', 'รหัสสินค้า'),
     ('item_name', 'ชื่อสินค้า'), ('supplier', 'Supplier'), ('shipment_no', 'Shipment ID'),
     ('po_no', 'PO No.'), ('load', 'Load'), ('st_claim', 'ST QTY'), ('diff', 'Diff'),
     ('reason', 'Reason'), ('remark', 'หมายเหตุสินค้า'),

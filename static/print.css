@@ -8,6 +8,7 @@
 .document-details dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .print-items table { table-layout: fixed; white-space: normal; margin-top: 10px; }
 .print-items th, .print-items td { padding: 8px; overflow-wrap: anywhere; vertical-align: top; }
+.print-items th:first-child { width: 4%; }
 .print-items th:nth-child(2), .print-items th:nth-child(3) { width: 22%; }
 .print-items th:nth-child(4), .print-items th:nth-child(5), .print-items th:nth-child(6) { width: 9%; }
 .document-audit { display: flex; flex-wrap: wrap; gap: 8px 24px; border-top: 1px solid var(--line); margin-top: 20px; padding-top: 12px; font-size: 11px; }

@@ -165,33 +165,36 @@ class WmosReportTests(TestCase):
         self.assertEqual(first['quantities']['wmos_shipped_mu'], '18.000')
         self.assertEqual(second['quantities']['wmos_shipped_mu'], '2.000')
 
-    def test_qty_requires_ops_type_when_shipment_contains_both_types(self):
+    def test_quantity_adds_up_every_ops_type(self):
         self.upload()
         scope = {'shipment': '890159068', 'po': '7000141686', 'item': '919757'}
         WmosReportRow.objects.create(
             store='126', **scope, ops_type='NM',
             details={'Description': 'Report item'}, shipped_mu=7, shipped_cs=1,
         )
-        url = reverse('wmos_lookup')
-        parameters = {**scope, 'branch': '88126'}
-        response = self.client.get(url, parameters).json()
-        self.assertEqual(response['state'], 'choose_ops')
-        self.assertEqual(response['quantities'], {})
-        options = self.client.get(url, {**parameters, 'stage': 'ops'}).json()['results']
-        self.assertEqual([option['values']['wmos_ops_type'] for option in options], ['NM', 'XD'])
-        for ops, expected in [('NM', '7.000'), ('XD', '18.000')]:
-            response = self.client.get(url, {**parameters, 'ops_type': ops}).json()
-            self.assertEqual(response['quantities']['wmos_shipped_mu'], expected)
+        response = self.client.get(reverse('wmos_lookup'), {**scope, 'branch': '88126'}).json()
+        self.assertEqual((response['state'], response['ops_type']), ('matched', 'NM, XD'))
+        self.assertEqual(response['quantities']['wmos_shipped_mu'], '25.000')
+        line = self.create_claim_from_report()
+        self.assertEqual((line.wmos_shipped_mu, line.wmos_ops_type), (25, 'NM, XD'))
 
-        data = {'shipment_no': scope['shipment'], 'po_no': scope['po'], 'item_code': scope['item'],
-                'status': 'open', 'load': '3', 'st_claim': '1'}
-        form = ClaimItemForm(data, branch='88126')
+    def test_lot_and_seal_number_come_from_the_report(self):
+        scope = {'shipment': '890159068', 'po': '7000141686', 'item': '919757'}
+        for lot in ('XD2', 'XD1', 'XD1'):
+            WmosReportRow.objects.create(store='126', **scope, ops_type='XD', shipped_mu=1, shipped_cs=1,
+                                         details={'Lot': lot, 'Seal Number': 'CDC097703'})
+        values = self.client.get(reverse('wmos_lookup'), {**scope, 'branch': '88126'}).json()['values']
+        self.assertEqual((values['lot'], values['seal_number']), ('XD1, XD2', 'CDC097703'))
+        line = self.create_claim_from_report()
+        # The claim keeps its own copy after the report is cleared.
+        WmosReportRow.objects.all().delete()
+        form = self.client.get(reverse('claim_edit', args=[line.claim_id])).context['items'].forms[0]
+        self.assertEqual((form['lot'].value(), form['seal_number'].value()), ('XD1, XD2', 'CDC097703'))
+        # Typed values are ignored: only the report fills these fields.
+        data = {'shipment_no': 'NONE', 'item_code': '919757', 'st_claim': '1', 'lot': 'typed', 'seal_number': 'typed'}
+        form = ClaimItemForm(data, instance=line, branch='88126')
         self.assertTrue(form.is_valid(), form.errors)
-        self.assertIn('wmos_ops_type', form.missing)
-        self.assertIn('wmos_ops_type', ClaimItemForm({**data, 'wmos_ops_type': 'bad'}, branch='88126').errors)
-        form = ClaimItemForm({**data, 'wmos_ops_type': 'NM'}, branch='88126')
-        self.assertTrue(form.is_valid(), form.errors)
-        self.assertEqual(form.save(commit=False).wmos_shipped_mu, 7)
+        self.assertEqual((form['lot'].value(), form['seal_number'].value(), line.wmos_ops_type), ('', '', ''))
 
     def test_repeated_report_rows_are_included_in_quantity_total(self):
         self.upload()

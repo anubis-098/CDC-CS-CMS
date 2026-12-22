@@ -1,4 +1,4 @@
-<fieldset class="item-row item-card"{% if item.wmos_quantity_verified and not item.wmos_ops_type.errors %} data-wmos-quantity-verified{% endif %}>
+<fieldset class="item-row item-card"{% if item.wmos_quantity_verified %} data-wmos-quantity-verified{% endif %}>
   <legend>
     <span class="item-title">รายการสินค้า</span>
     <button type="button" class="wmos-info" aria-label="ดูรายละเอียด WMoS" aria-haspopup="dialog" aria-controls="wmos-info-dialog" title="ดูรายละเอียด WMoS"{% if not item.instance.wmos_details %} hidden{% endif %}>i</button>

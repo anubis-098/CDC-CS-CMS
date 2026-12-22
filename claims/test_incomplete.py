@@ -26,7 +26,7 @@ class IncompleteClaimTests(TestCase):
 
     def test_each_missing_value_forces_processing(self):
         for name in ('document_date', 'status', 'branch', 'warehouse', 'seal_status',
-                     'items-0-status', 'items-0-item_code', 'items-0-item_name', 'items-0-st_claim'):
+                     'items-0-item_code', 'items-0-item_name', 'items-0-st_claim'):
             with self.subTest(name=name):
                 claim, response = self.create(**{name: ''})
                 self.assertEqual(claim.status, 'processing')
@@ -77,17 +77,14 @@ class IncompleteClaimTests(TestCase):
         self.assertNotContains(page, 'ยังขาดข้อมูลจำเป็น')
         self.assertContains(page, '<span class="badge closed">ปิดรายการ</span>', html=True)
 
-    def test_unresolved_ops_type_stays_incomplete_on_resave(self):
+    def test_item_with_two_ops_types_is_complete_with_the_total(self):
         for ops in ('NM', 'XD'):
             WmosReportRow.objects.create(shipment='S1', po='P1', store='1', item='SKU', ops_type=ops,
                                          shipped_mu=1, shipped_cs=1, details={})
         claim, _ = self.create(**{'items-0-shipment_no': 'S1'})
-        self.assertEqual((claim.status, claim.missing_count), ('processing', 1))
-        data = {**self.complete, 'version': claim.updated_at.isoformat(), 'status': 'closed', 'items-0-shipment_no': 'S1',
-                'items-INITIAL_FORMS': '1', 'items-0-id': claim.items.get().pk}
-        self.client.post(reverse('claim_edit', args=[claim.pk]), data)
-        claim.refresh_from_db()
-        self.assertEqual((claim.status, claim.missing_count), ('processing', 1))
+        self.assertEqual((claim.status, claim.missing_count), ('open', 0))
+        item = claim.items.get()
+        self.assertEqual((item.wmos_shipped_mu, item.wmos_ops_type), (2, 'NM, XD'))
 
     def test_invalid_values_are_still_rejected(self):
         for name, value in (('document_date', 'bad'), ('items-0-st_claim', '-1'), ('warehouse', 'bad')):

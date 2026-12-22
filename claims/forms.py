@@ -6,7 +6,7 @@ from django.forms import BaseInlineFormSet, inlineformset_factory
 from .document_numbers import canonical_number, find_claim
 from .models import Claim, ClaimItem, claim_number_prefix
 from .lookups import configure_lookup_widget, configure_lookup_widgets, exact_branch_suggestions
-from .wmos import QUANTITY_BASIS, SUM_QUANTITY_BASIS, match_report, single_report_value
+from .wmos import QUANTITY_BASIS, SUM_QUANTITY_BASIS, match_report, report_display_values, single_report_value
 
 
 def allow_incomplete(fields):
@@ -88,8 +88,11 @@ class ClaimItemForm(forms.ModelForm):
         ('สินค้าชำรุดจากการขนส่ง', 'สินค้าชำรุดจากการขนส่ง'),
         (OTHER_REASON, OTHER_REASON),
     ))
+    # Shown from the saved report details; never typed in.
+    lot = forms.CharField(label='Lot', required=False, disabled=True)
+    seal_number = forms.CharField(label='Seal Number', required=False, disabled=True)
     sup_code = forms.CharField(label='Sup Code', required=False, disabled=True)
-    wmos_keys = ('shipment_no', 'po_no', 'item_code', 'wmos_ops_type')
+    wmos_keys = ('shipment_no', 'po_no', 'item_code')
     quantity_fields = ('wmos_shipped_mu', 'wmos_shipped_cs')
 
     def __init__(self, *args, branch='', branch_changed=False, **kwargs):
@@ -100,7 +103,7 @@ class ClaimItemForm(forms.ModelForm):
         self.wmos_quantity_verified = single_report_value(self.instance.wmos_details, QUANTITY_BASIS) == SUM_QUANTITY_BASIS
         self.wmos_snapshot_changed = False
         self.wmos_branch_name = ''
-        self.initial['sup_code'] = single_report_value(self.instance.wmos_details, 'Sup Code')
+        self.initial.update(report_display_values(self.instance.wmos_details))
         self.fields['item_name'].required = False
         self.fields['wmos_shipped_mu'].disabled = True
         existing_reason = self.instance.reason
@@ -119,10 +122,17 @@ class ClaimItemForm(forms.ModelForm):
     def has_changed(self):
         return super().has_changed() or self.wmos_snapshot_changed or (self.branch_changed and self.had_wmos_details)
 
+    def show_report_values(self, details):
+        for name, value in report_display_values(details).items():
+            # Validation has already cached each field's initial value, so replace that too.
+            self.initial[name] = self[name].initial = value
+
     def clear_wmos_snapshot(self, data):
         self.instance.wmos_details = {}
         self.instance.wmos_last_updated = None
         self.instance.wmos_shipped_cs = None
+        self.instance.wmos_ops_type = ''
+        self.show_report_values({})
         for key in self.quantity_fields:
             data[key] = None
 
@@ -138,26 +148,18 @@ class ClaimItemForm(forms.ModelForm):
               and not (self.instance.pk and remark == self.instance.remark)):
             # A remark saved before the list existed may stay; a new one must come from the list.
             self.add_error('remark', 'เลือกหมายเหตุจากรายการ')
-        if not data.get('status') and 'status' not in self.errors:
-            data['status'] = 'processing'
         changes = set(self.changed_data)
         wmos_changed = changes.intersection(self.wmos_keys) or self.branch_changed
         review_quantity = data.get('shipment_no') and not self.wmos_quantity_verified
         if self.branch and data.get('item_code') and (not self.instance.pk or wmos_changed or review_quantity):
             matched = match_report(
                 self.branch, data['item_code'], data.get('po_no', ''),
-                shipment=data.get('shipment_no', ''), ops_type=data.get('wmos_ops_type', ''),
+                shipment=data.get('shipment_no', ''),
             )
             if matched['state'] == 'matched':
                 for key in ('item_name', 'supplier'):
                     if matched['values'][key]:
                         data[key] = matched['values'][key]
-            if matched['state'] == 'choose_ops':
-                missing.append('wmos_ops_type')
-            if matched['state'] == 'invalid_ops':
-                self.add_error('wmos_ops_type', 'กรอก OPS TYPE ที่ตรงกับ WMoS ก่อนบันทึก')
-            elif matched['state'] == 'matched':
-                data['wmos_ops_type'] = matched['ops_type']
                 for key in self.quantity_fields:
                     data[key] = matched['quantities'].get(key)
                 snapshot = {
@@ -165,7 +167,7 @@ class ClaimItemForm(forms.ModelForm):
                     'wmos_shipped_cs': data['wmos_shipped_cs'],
                     'wmos_details': matched['details'],
                     'wmos_last_updated': matched['last_updated'],
-                    'wmos_ops_type': data['wmos_ops_type'],
+                    'wmos_ops_type': matched['ops_type'],
                     'item_name': data.get('item_name'),
                     'supplier': data.get('supplier'),
                 }
@@ -175,7 +177,8 @@ class ClaimItemForm(forms.ModelForm):
                 self.instance.wmos_shipped_cs = data['wmos_shipped_cs']
                 self.instance.wmos_details = matched['details']
                 self.instance.wmos_last_updated = matched['last_updated']
-                self.initial['sup_code'] = matched['values']['sup_code']
+                self.instance.wmos_ops_type = matched['ops_type']
+                self.show_report_values(matched['details'])
                 self.wmos_branch_name = matched['values']['branch_name']
             elif not self.instance.pk or wmos_changed:
                 self.clear_wmos_snapshot(data)
@@ -193,7 +196,7 @@ class ClaimItemForm(forms.ModelForm):
     class Meta:
         model = ClaimItem
         fields = [
-            'status', 'shipment_no', 'po_no', 'item_code', 'wmos_ops_type', 'item_name', 'sup_code', 'supplier',
+            'shipment_no', 'po_no', 'item_code', 'item_name', 'lot', 'seal_number', 'sup_code', 'supplier',
             'wmos_shipped_mu', 'st_claim', 'reason', 'remark',
         ]
         widgets = {

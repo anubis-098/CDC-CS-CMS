@@ -35,6 +35,7 @@ KEY_COLUMNS = {
 QUANTITY_COLUMNS = {'Shipped QTY (MU)': 'shipped_mu', 'Shipped QTY (CS)': 'shipped_cs'}
 REQUIRED_COLUMNS = KEY_COLUMNS.keys() | QUANTITY_COLUMNS.keys() | {'Store Name', 'Description', 'Sup Name'}
 MAX_MATCH_ROWS = 5000
+OPS_TYPE_LENGTH = WmosReportRow._meta.get_field('ops_type').max_length
 QUANTITY_BASIS = 'WMoS Quantity Basis'
 SUM_QUANTITY_BASIS = 'Sum of matching WMoS rows'
 
@@ -42,6 +43,15 @@ SUM_QUANTITY_BASIS = 'Sum of matching WMoS rows'
 def single_report_value(details, column):
     values = details.get(column, [])
     return values[0] if len(values) == 1 else ''
+
+
+def report_display_values(details):
+    """Read-only item fields shown from the report; a line can span several lots or seals."""
+    return {
+        'lot': ', '.join(details.get('Lot', [])),
+        'seal_number': ', '.join(details.get('Seal Number', [])),
+        'sup_code': single_report_value(details, 'Sup Code'),
+    }
 
 
 def report_datetime(value):
@@ -243,23 +253,19 @@ def find_report_store(branch):
     return StoreMaster.objects.filter(Q(code__iexact=branch) | Q(number=store_number(branch))).first()
 
 
-def report_choices(stage, branch, shipment, po, query, *, item=''):
-    if (not branch or (stage != 'shipment' and not shipment)
-            or (stage in {'item', 'ops'} and not po) or (stage == 'ops' and not item)):
+def report_choices(stage, branch, shipment, po, query):
+    if not branch or (stage != 'shipment' and not shipment) or (stage == 'item' and not po):
         return []
     store = find_report_store(branch)
     rows = WmosReportRow.objects.filter(store=store.number if store else store_number(branch))
     if stage != 'shipment':
         rows = rows.filter(shipment=shipment)
-    if stage in {'item', 'ops'}:
+    if stage == 'item':
         rows = rows.filter(po=po)
-    if stage == 'ops':
-        rows = rows.filter(item=item)
     column, field = {
         'shipment': ('shipment', 'shipment_no'),
         'pot': ('po', 'po_no'),
         'item': ('item', 'item_code'),
-        'ops': ('ops_type', 'wmos_ops_type'),
     }[stage]
     if query:
         rows = rows.filter(**{f'{column}__istartswith': query})
@@ -274,7 +280,8 @@ def report_choices(stage, branch, shipment, po, query, *, item=''):
              'values': {field: code}} for code in codes]
 
 
-def match_report(branch, item, po='', *, shipment='', ops_type=''):
+def match_report(branch, item, po='', *, shipment=''):
+    """Find an item's report rows. Quantities add up every OPS TYPE in the shipment."""
     store = None
     rows = WmosReportRow.objects.filter(item=item)
     if branch:
@@ -284,16 +291,8 @@ def match_report(branch, item, po='', *, shipment='', ops_type=''):
         rows = rows.filter(po=po)
     if shipment:
         rows = rows.filter(shipment=shipment)
-    ops_choices = list(rows.exclude(ops_type='').order_by('ops_type').values_list('ops_type', flat=True).distinct()) if shipment else []
-    if ops_type and ops_choices and ops_type.upper() not in {value.upper() for value in ops_choices}:
-        return {'state': 'invalid_ops', 'ops_choices': ops_choices, 'quantities': {}}
-    if not ops_type and len(ops_choices) > 1:
-        return {'state': 'choose_ops', 'ops_choices': ops_choices, 'quantities': {}}
-    if ops_type or len(ops_choices) == 1:
-        ops_type = ops_type or ops_choices[0]
-        rows = rows.filter(ops_type__iexact=ops_type)
     rows = list(rows.order_by('pk').values(
-        'store', 'shipment', 'po', 'details', 'shipped_mu', 'shipped_cs', 'updated',
+        'store', 'shipment', 'po', 'details', 'shipped_mu', 'shipped_cs', 'updated', 'ops_type',
     )[:MAX_MATCH_ROWS + 1])
     if not rows:
         return {'state': 'missing', 'quantities': {}}
@@ -307,7 +306,7 @@ def match_report(branch, item, po='', *, shipment='', ops_type=''):
             values = [row[column] for row in rows if row[column] is not None]
             quantities[f'wmos_{column}'] = sum(values) if values else None
     if not branch:
-        return {'state': 'quantity_only', 'quantities': quantities, 'ops_type': ops_type}
+        return {'state': 'quantity_only', 'quantities': quantities}
     detail_values = {}
     for row in rows:
         for key, value in row['details'].items():
@@ -319,8 +318,9 @@ def match_report(branch, item, po='', *, shipment='', ops_type=''):
         'branch_name': (store.thai_name or store.name) if store else single_report_value(details, 'Store Name'),
         'item_name': product.name if product else single_report_value(details, 'Description'),
         'supplier': product.supplier if product and product.supplier else single_report_value(details, 'Sup Name'),
-        'sup_code': single_report_value(details, 'Sup Code'),
+        **report_display_values(details),
     }
+    ops_type = ', '.join(sorted({row['ops_type'] for row in rows if row['ops_type']}))[:OPS_TYPE_LENGTH] if shipment else ''
     if shipment:
         details[QUANTITY_BASIS] = [SUM_QUANTITY_BASIS]
     last_updated = max((row['updated'] for row in rows if row['updated'] is not None), default=None)
@@ -334,13 +334,13 @@ def match_report(branch, item, po='', *, shipment='', ops_type=''):
 def lookup(request):
     if not (request.user.has_perm('claims.add_claim') or request.user.has_perm('claims.change_claim')):
         raise PermissionDenied
-    values = {key: request.GET.get(key, '').strip() for key in ('branch', 'item', 'po', 'shipment', 'ops_type')}
+    values = {key: request.GET.get(key, '').strip() for key in ('branch', 'item', 'po', 'shipment')}
     stage = request.GET.get('stage', '')
-    if stage in {'shipment', 'pot', 'item', 'ops'}:
+    if stage in {'shipment', 'pot', 'item'}:
         query = request.GET.get('q', '').strip()
         if len(query) > 60 or any(len(value) > 60 for value in values.values()):
             return JsonResponse({'results': []}, status=400)
-        choices = report_choices(stage, values['branch'], values['shipment'], values['po'], query, item=values['item'])
+        choices = report_choices(stage, values['branch'], values['shipment'], values['po'], query)
         return JsonResponse({'results': choices})
     if any(len(value) > 60 for value in values.values()) or not values['item'] or not (values['branch'] or values['shipment']):
         return JsonResponse({'state': 'incomplete'}, status=400)

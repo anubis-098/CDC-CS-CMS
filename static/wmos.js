@@ -5,7 +5,9 @@
 
   const branch = form.elements.branch;
   const branchName = form.elements.branch_name;
-  const keys = { item: 'item_code', po: 'po_no', shipment: 'shipment_no', ops_type: 'wmos_ops_type' };
+  const keys = { item: 'item_code', po: 'po_no', shipment: 'shipment_no' };
+  // Read-only fields filled from the report.
+  const reportFields = ['lot', 'seal_number', 'sup_code'];
   const requests = new WeakMap();
   const priorValue = new WeakMap();
   const field = (row, name) => row.querySelector(`[name$="-${name}"]`);
@@ -46,10 +48,9 @@
     const status = row.querySelector('.wmos-status');
     const panel = row.querySelector('.wmos-details');
     const info = row.querySelector('.wmos-info');
-    const supCode = field(row, 'sup_code');
     setShippedQuantity(row, null);
     if (!quantitiesOnly) {
-      supCode.value = '';
+      for (const name of reportFields) field(row, name).value = '';
       info.hidden = true;
       for (const name of ['item_name', 'supplier']) field(row, name).readOnly = false;
     }
@@ -65,14 +66,9 @@
       if (!response.ok) throw new Error('Lookup failed');
       const data = await response.json();
       if (controller.signal.aborted) return;
-      if (data.state === 'choose_ops' || data.state === 'invalid_ops') {
-        status.textContent = `กรอก OPS TYPE ก่อนแสดงยอดจัดส่ง (${data.ops_choices.join(' / ')})`;
-        return;
-      }
-      if (data.ops_type) field(row, 'wmos_ops_type').value = data.ops_type;
       if (data.values && !quantitiesOnly) {
         if (data.values.branch_name) branchName.value = data.values.branch_name;
-        supCode.value = data.values.sup_code ?? '';
+        for (const name of reportFields) field(row, name).value = data.values[name] ?? '';
         for (const name of ['item_name', 'supplier']) {
           if (!data.values[name]) continue;
           const input = field(row, name);
@@ -118,12 +114,9 @@
     priorValue.set(input, input.value);
     const source = input === field(row, 'shipment_no') || input === field(row, 'po_no');
     if (source && previous !== undefined && previous.trim() !== input.value.trim()) {
-      const downstream = ['item_code', 'item_name', 'supplier', 'wmos_ops_type'];
+      const downstream = ['item_code', 'item_name', 'supplier'];
       if (input === field(row, 'shipment_no')) downstream.push('po_no');
       downstream.forEach(name => { field(row, name).value = ''; });
-    }
-    if (input === field(row, 'item_code') && previous !== undefined && previous.trim() !== input.value.trim()) {
-      field(row, 'wmos_ops_type').value = '';
     }
     search(row);
   });

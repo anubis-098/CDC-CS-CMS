@@ -32,7 +32,7 @@ class FullCsvExportTests(TestCase):
 
     def test_all_business_fields_are_in_export_schema(self):
         claim_fields = {field.name for field in Claim._meta.fields} - {'id', 'missing_count'}
-        item_fields = {field.name for field in ClaimItem._meta.fields} - {'id', 'claim'}
+        item_fields = {field.name for field in ClaimItem._meta.fields} - {'id', 'claim', 'status'}
         self.assertEqual({name for name, _ in CLAIM_COLUMNS}, claim_fields)
         self.assertEqual({name for name, _ in ITEM_COLUMNS}, item_fields | {'diff'})
 
@@ -51,7 +51,7 @@ class FullCsvExportTests(TestCase):
             self.assertEqual(row['ทะเบียนรถ'], '1กข 1234')
             self.assertEqual(row['ข้อมูลเพิ่มเติม'], self.claim.extra_info)
             self.assertEqual(row['รหัสสินค้า'], f'SKU-{index}')
-            self.assertEqual(row['สถานะรายการสินค้า'], 'รอตรวจสอบ')
+            self.assertNotIn('สถานะรายการสินค้า', row)
             self.assertEqual(row['Diff'], '-1.125')
             self.assertEqual(row['หมายเหตุสินค้า'], "'=SUM(1,2)")
             self.assertIn('+07:00', row['วันที่แก้ไขล่าสุด (Asia/Bangkok)'])
