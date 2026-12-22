@@ -26,6 +26,7 @@ urlpatterns = [
 
     path('claims/print/', views.print_center, name='print_center'),
     path('claims/<int:pk>/print/', views.print_document, name='print_document'),
+    path('claims/<int:pk>/delete/', views.claim_delete, name='claim_delete'),
     path('claims/export/', views.export_csv, name='export_csv'),
     path('claims/<int:pk>/export/', views.export_csv, name='claim_export'),
     path('claims/export/excel/', views.export_excel, name='export_excel'),

@@ -1,4 +1,5 @@
 import csv
+import logging
 import re
 from datetime import timedelta
 from tempfile import TemporaryFile
@@ -15,6 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.utils.dateparse import parse_datetime
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import get_object_or_404, redirect, render
 from . import history
 from .document_numbers import (
@@ -26,6 +28,7 @@ from .csv_export import write_claims
 from .excel_export import REPORT_CONTENT_TYPE, write_report
 
 
+logger = logging.getLogger(__name__)
 RESERVATION_DURATION = timedelta(seconds=30)
 MAX_SELECTED = 500
 
@@ -60,6 +63,25 @@ def filtered(request):
 @permission_required('claims.view_claim', raise_exception=True)
 def claim_list(request):
     return render(request, 'claims/list.html', {'page': Paginator(filtered(request), 20).get_page(request.GET.get('page')), 'statuses': Claim.STATUS})
+
+
+@login_required
+@permission_required('claims.delete_claim', raise_exception=True)
+@require_POST
+def claim_delete(request, pk):
+    """Delete a claim with its items and history, freeing its number for reuse."""
+    with transaction.atomic():
+        claim = get_object_or_404(Claim, pk=pk)
+        # Wait for any save that is allocating a number in the same series.
+        lock_number(claim.number)
+        number = claim.number
+        claim.delete()
+    logger.info('Claim %s deleted by %s', number, request.user)
+    messages.success(request, f'ลบเอกสาร {number} แล้ว')
+    back = request.POST.get('next', '')
+    if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        back = reverse('claim_list')
+    return redirect(back)
 
 
 @login_required

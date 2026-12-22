@@ -34,7 +34,7 @@
     'ข้อมูลเพิ่มเติม': 'Additional information', 'รหัสสินค้า': 'Item code', 'ชื่อสินค้า': 'Item name',
     'หมายเหตุ': 'Remarks', 'ลบรายการนี้': 'Delete item', 'เปิดรายการ': 'Open', 'รอตรวจสอบ': 'Pending review',
     'กำลังดำเนินการ': 'In progress', 'ปิดรายการ': 'Closed', 'ปิดรายการแล้ว': 'Closed', 'ยกเลิก': 'Cancelled',
-    'ทุกสถานะ': 'All statuses', 'ค้นหา': 'Search', 'ล้างตัวกรอง': 'Clear filters', 'เอกสารทั้งหมด': 'All documents', 'สาขา': 'Branch', 'ส่งออก Excel ที่เลือก': 'Export selected to Excel', 'เลือกเอกสารทั้งหมดในหน้านี้': 'Select all documents on this page', 'ยังไม่ได้เลือกเอกสาร': 'No documents selected',
+    'ทุกสถานะ': 'All statuses', 'ค้นหา': 'Search', 'ล้างตัวกรอง': 'Clear filters', 'เอกสารทั้งหมด': 'All documents', 'สาขา': 'Branch', '— เลือกหมายเหตุ —': '— Select a remark —', 'เลือกหมายเหตุจากรายการ': 'Choose a remark from the list.', 'ลบเอกสาร': 'Delete document', 'ส่งออก Excel ที่เลือก': 'Export selected to Excel', 'เลือกเอกสารทั้งหมดในหน้านี้': 'Select all documents on this page', 'ยังไม่ได้เลือกเอกสาร': 'No documents selected',
     'วันที่': 'Date', 'คลัง': 'Warehouse', 'เปิด': 'Open',
     'ก่อนหน้า': 'Previous', 'ถัดไป': 'Next', 'ยังไม่มีรายการเคลม': 'No claims yet',
     'เลือกเอกสาร': 'Select a document', 'เลือกดำเนินการ': 'Actions',
@@ -184,6 +184,9 @@
   };
   const dynamicTranslations = [
     [/^เลือก ([\d,]+) รายการ$/, '$1 selected'],
+    [/^ลบเอกสาร (\S+) หรือไม่\? รายการสินค้าและประวัติของเอกสารนี้จะถูกลบด้วย และกู้คืนไม่ได้$/, 'Delete document $1? Its items and history are deleted too, and this cannot be undone.'],
+    [/^ลบเอกสาร (\S+) แล้ว$/, 'Document $1 deleted.'],
+    [/^ลบเอกสาร (\S+)$/, 'Delete document $1'],
     [/^เลือก (\S+)$/, 'Select $1'],
     [/^สถานะเอกสาร (.+)$/, 'Document status $1'],
     [/^เปิด (.+)$/, 'Open $1'],

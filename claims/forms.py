@@ -1,3 +1,4 @@
+import json
 import re
 
 from django import forms
@@ -70,10 +71,20 @@ class ClaimForm(forms.ModelForm):
 
 class ClaimItemForm(forms.ModelForm):
     OTHER_REASON = 'อื่น ๆ (โปรดระบุ)'
+    OVER_REASON = 'สินค้าส่งเกิน'
+    # Remarks to choose from, by reason; the page shows them as a dropdown in place of free text.
+    REMARK_CHOICES = {
+        OVER_REASON: (
+            'สินค้าเกินไม่มีโหลด สาขารับ',
+            'สินค้าเกินไม่มีโหลด สาขาไม่รับ',
+            'สินค้าเกินจากโหลด สาขารับ',
+            'สินค้าเกินจากโหลด สาขาไม่รับ',
+        ),
+    }
     reason = forms.ChoiceField(label='Reason', required=False, choices=(
         ('', 'เลือกเหตุผล'),
         ('สินค้าส่งขาด', 'สินค้าส่งขาด'),
-        ('สินค้าส่งเกิน', 'สินค้าส่งเกิน'),
+        (OVER_REASON, OVER_REASON),
         ('สินค้าชำรุดจากการขนส่ง', 'สินค้าชำรุดจากการขนส่ง'),
         (OTHER_REASON, OTHER_REASON),
     ))
@@ -95,6 +106,7 @@ class ClaimItemForm(forms.ModelForm):
         existing_reason = self.instance.reason
         if existing_reason and existing_reason not in dict(self.fields['reason'].choices):
             self.fields['reason'].choices = [*self.fields['reason'].choices, (existing_reason, existing_reason)]
+        self.fields['reason'].widget.attrs['data-remark-choices'] = json.dumps(self.REMARK_CHOICES, ensure_ascii=False)
         if self.instance.wmos_details:
             for name in ('item_name', 'supplier'):
                 self.fields[name].widget.attrs['readonly'] = True
@@ -119,8 +131,13 @@ class ClaimItemForm(forms.ModelForm):
         if data.get('DELETE'):
             return data
         missing = blank_mandatory(self.fields, data)
-        if data.get('reason') == self.OTHER_REASON and not data.get('remark'):
+        reason, remark = data.get('reason'), data.get('remark') or ''
+        if reason in (self.OTHER_REASON, *self.REMARK_CHOICES) and not remark:
             missing.append('remark')
+        elif (reason in self.REMARK_CHOICES and remark not in self.REMARK_CHOICES[reason]
+              and not (self.instance.pk and remark == self.instance.remark)):
+            # A remark saved before the list existed may stay; a new one must come from the list.
+            self.add_error('remark', 'เลือกหมายเหตุจากรายการ')
         if not data.get('status') and 'status' not in self.errors:
             data['status'] = 'processing'
         changes = set(self.changed_data)

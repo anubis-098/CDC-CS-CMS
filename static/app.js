@@ -1,4 +1,11 @@
 document.getElementById('print')?.addEventListener('click', () => window.print());
+// Forms with data-confirm ask before they are sent, e.g. deleting a claim or clearing a report.
+document.addEventListener('submit', event => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
+  const message = form.dataset.confirm;
+  if (!confirm(window.cdcTranslate?.(message) ?? message)) event.preventDefault();
+});
 const claimForm = document.getElementById('claim-form');
 if (claimForm) {
   let dirty = false;

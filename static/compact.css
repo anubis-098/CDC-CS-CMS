@@ -59,6 +59,12 @@ input::placeholder, textarea::placeholder { color: #c5cdd6; opacity: 1; }
 .claim-table td { padding: 6px 12px; line-height: 1.35; }
 .claim-table td small { margin-top: 1px; }
 .claim-table .missing-note { color: #b42330; }
+.row-actions { white-space: nowrap; }
+.row-actions > * { vertical-align: middle; }
+.delete-claim-form { display: inline-block; margin: 0 0 0 10px; }
+.icon-button { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--muted); }
+.icon-button.delete-claim:hover, .icon-button.delete-claim:focus-visible { color: #b42330; background: #ffeded; border-color: #f0c4c8; }
+html[data-theme='dark'] .icon-button.delete-claim:hover, html[data-theme='dark'] .icon-button.delete-claim:focus-visible { color: #ff9aa3; background: #3a2226; border-color: #6b3a40; }
 .button.clear-form-button { background: #d92d3b; border-color: #d92d3b; color: white; }
 .button.clear-form-button:hover { background: #b42330; border-color: #b42330; }
 #undo-clear[hidden] { display: none; }
