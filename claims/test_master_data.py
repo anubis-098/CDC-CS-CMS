@@ -47,8 +47,8 @@ class MasterDataTests(TestCase):
         stores = self.client.get(self.url, {'section': 'stores', 'q': '001'})
         self.assertContains(stores, '88001')
         for group, field, code, expected in [
-            ('branch', 'branch', '001', {'branch': '88001', 'branch_name': 'ลาดพร้าว'}),
-            ('branch', 'branch', '88001', {'branch': '88001', 'branch_name': 'ลาดพร้าว'}),
+            ('branch', 'branch', '001', {'branch': '001', 'branch_name': 'ลาดพร้าว'}),
+            ('branch', 'branch', '88001', {'branch': '001', 'branch_name': 'ลาดพร้าว'}),
             ('product', 'item_code', '100010', {'item_code': '100010', 'item_name': 'Product', 'supplier': 'Supplier'}),
         ]:
             with self.subTest(code=code):

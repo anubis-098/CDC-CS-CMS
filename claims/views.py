@@ -23,6 +23,7 @@ from .document_numbers import (
     NUMBER_PREFIX, allocate_document_number, canonical_number, find_claim, lock_number, next_document_number,
 )
 from .forms import ClaimForm, ItemFormSet
+from .lookups import branch_number
 from .models import Claim, DocumentReservation
 from .csv_export import write_claims
 from .excel_export import REPORT_CONTENT_TYPE, write_report
@@ -127,7 +128,7 @@ def edit_claim(request, pk):
     form = ClaimForm(data, instance=instance, initial={} if pk or data else {'document_number': next_document_number()})
     branch = request.POST.get('branch', '').strip() if request.method == 'POST' else instance.branch
     items = ItemFormSet(data, instance=instance, prefix='items', form_kwargs={
-        'branch': branch, 'branch_changed': bool(pk and branch != instance.branch),
+        'branch': branch, 'branch_changed': bool(pk and branch != instance.branch and branch_number(branch) != branch_number(instance.branch)),
     })
     if request.method == 'POST':
         form_valid, items_valid = form.is_valid(), items.is_valid()

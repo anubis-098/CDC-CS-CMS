@@ -18,6 +18,17 @@ LOOKUP_GROUPS = {
 }
 
 
+def display_number(store):
+    """The Store No. as people write it: at least three digits."""
+    return store.number.zfill(3)
+
+
+def branch_number(value):
+    """Return the Store No. for a store code or number; an unknown branch is returned unchanged."""
+    store = StoreMaster.objects.filter(Q(code__iexact=value) | Q(number=store_number(value))).first() if value else None
+    return display_number(store) if store else value
+
+
 def master_suggestions(group, field, query, exact):
     match = 'iexact' if exact else 'istartswith'
     if group == 'branch':
@@ -28,8 +39,8 @@ def master_suggestions(group, field, query, exact):
             condition = Q(name__istartswith=query) | Q(thai_name__istartswith=query)
         rows = entries.filter(condition).order_by('code')[:10]
         results = [
-            {'label': f'{row.code} · {row.number.zfill(3)} · {row.name} · {row.thai_name}',
-             'values': {'branch': row.code, 'branch_name': row.thai_name or row.name}}
+            {'label': f'{display_number(row)} · {row.code} · {row.name} · {row.thai_name}',
+             'values': {'branch': display_number(row), 'branch_name': row.thai_name or row.name}}
             for row in rows
         ]
     else:

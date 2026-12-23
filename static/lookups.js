@@ -167,7 +167,8 @@
       const { results } = await response.json();
       if (results.length === 1 && input.value.trim() === query &&
           related.every((field, index) => field.value === initial[index])) {
-        fill(input, results[0].values, true);
+        // A typed store code becomes its Store No.; other codes stay as typed.
+        fill(input, results[0].values, field !== 'branch' || results[0].values.branch === query);
       }
     } catch {
       // The user can still enter fields manually when the lookup is unavailable.

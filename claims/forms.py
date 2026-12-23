@@ -51,7 +51,10 @@ class ClaimForm(forms.ModelForm):
             data['branch_name'] = self.instance.branch_name
         else:
             matches = exact_branch_suggestions(branch) if branch else []
-            data['branch_name'] = matches[0]['values']['branch_name'] if len(matches) == 1 else ''
+            data['branch_name'] = ''
+            if len(matches) == 1:
+                # A typed store code is saved as its Store No.
+                data.update(matches[0]['values'])
         self.missing = blank_mandatory(self.fields, data)
         return data
 

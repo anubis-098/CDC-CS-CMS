@@ -88,7 +88,7 @@ class WmosReportTests(TestCase):
         }).json()['quantities']
         self.assertEqual(quantities, {'wmos_shipped_mu': '18.000', 'wmos_shipped_cs': '20.000'})
         line = self.create_claim_from_report()
-        self.assertEqual(line.claim.branch_name, 'Store master')
+        self.assertEqual((line.claim.branch, line.claim.branch_name), ('126', 'Store master'))
         self.assertEqual(line.item_name, 'Product master')
         self.assertEqual(line.shipment_no, '890159068')
         self.assertEqual(line.wmos_shipped_mu, 18)
@@ -125,6 +125,27 @@ class WmosReportTests(TestCase):
         self.assertEqual(line.wmos_shipped_mu, 18)
         self.assertEqual(line.wmos_details['LPN'], ['LP0', 'LP1'])
         self.assertIsNotNone(line.wmos_last_updated)
+
+    def test_store_code_and_store_number_are_the_same_branch(self):
+        self.upload()
+        line = self.create_claim_from_report()
+        claim = line.claim
+        # A claim saved before Store No. was used keeps its report details when the number is typed.
+        claim.branch = '88126'
+        claim.save()
+        WmosReportRow.objects.all().delete()
+        response = self.client.post(reverse('claim_edit', args=[claim.pk]), {
+            'document_date': claim.document_date.isoformat(), 'status': claim.status, 'branch': '0126',
+            'warehouse': claim.warehouse, 'seal_status': claim.seal_status, 'version': claim.updated_at.isoformat(),
+            'items-TOTAL_FORMS': '1', 'items-INITIAL_FORMS': '1', 'items-0-id': str(line.pk),
+            'items-0-item_code': line.item_code, 'items-0-po_no': line.po_no, 'items-0-shipment_no': line.shipment_no,
+            'items-0-item_name': line.item_name, 'items-0-supplier': line.supplier, 'items-0-st_claim': '1',
+        })
+        self.assertEqual(response.status_code, 302)
+        claim.refresh_from_db()
+        line.refresh_from_db()
+        self.assertEqual((claim.branch, claim.branch_name), ('126', 'Store master'))
+        self.assertEqual((line.wmos_shipped_mu, line.wmos_details['LPN']), (18, ['LP0', 'LP1']))
 
     def test_ambiguous_match_and_failed_replace(self):
         self.upload(conflicting=True)
