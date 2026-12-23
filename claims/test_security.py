@@ -45,6 +45,24 @@ class LoginThrottleTests(TestCase):
         self.assertEqual(self.attempt('Correct-Password-951!').status_code, 302)
 
 
+class SignedOutBackTests(TestCase):
+    def test_pages_are_never_stored_by_the_browser(self):
+        self.client.force_login(User.objects.create_superuser('back-admin'))
+        for name in ('claim_list', 'claim_new', 'print_center', 'master_data', 'account_list', 'export_excel'):
+            with self.subTest(name=name):
+                response = self.client.get(reverse(name))
+                self.assertEqual(response.status_code, 200)
+                self.assertIn('no-store', response['Cache-Control'])
+
+    def test_signing_out_requires_a_new_sign_in_and_hides_the_back_button(self):
+        self.client.force_login(User.objects.create_superuser('back-admin'))
+        self.assertContains(self.client.get(reverse('claim_list')), 'data-page-back')
+        page = self.client.post(reverse('logout'), follow=True)
+        self.assertRedirects(page, reverse('login'))
+        self.assertNotContains(page, 'data-page-back')
+        self.assertRedirects(self.client.get(reverse('claim_list')), f"{reverse('login')}?next=/claims/")
+
+
 class MasterDataPermissionTests(TestCase):
     def setUp(self):
         self.officer = User.objects.create_user('officer')

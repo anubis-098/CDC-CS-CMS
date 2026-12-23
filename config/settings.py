@@ -28,7 +28,9 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Static files are answered here, before the pages below are marked as not cacheable.
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'claims.middleware.NoStoreMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',

@@ -15,3 +15,9 @@ document.querySelectorAll('[data-page-back]').forEach(link => {
     }
   });
 });
+
+// Some browsers restore a page from memory on Back without asking the server.
+// Reload it so a signed-out user gets the sign-in page instead.
+window.addEventListener('pageshow', event => {
+  if (event.persisted) window.location.reload();
+});
