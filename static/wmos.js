@@ -113,7 +113,8 @@
     const previous = priorValue.get(input);
     priorValue.set(input, input.value);
     const source = input === field(row, 'shipment_no') || input === field(row, 'po_no');
-    if (source && previous !== undefined && previous.trim() !== input.value.trim()) {
+    // Filling in a blank optional field keeps what was already typed; changing one starts over.
+    if (source && previous?.trim() && previous.trim() !== input.value.trim()) {
       const downstream = ['item_code', 'item_name', 'supplier'];
       if (input === field(row, 'shipment_no')) downstream.push('po_no');
       downstream.forEach(name => { field(row, name).value = ''; });

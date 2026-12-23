@@ -104,9 +104,8 @@
     const po = row.querySelector('[name$="-po_no"]').value.trim();
     if (field === 'item_code' && !shipment && !po) return null;
     const stage = { shipment_no: 'shipment', po_no: 'pot', item_code: 'item' }[field];
-    const hint = !branch ? 'กรอกรหัสสาขาในหมวด 02 ก่อน'
-      : stage !== 'shipment' && !shipment ? 'เลือก Shipment ID ก่อน'
-      : stage === 'item' && !po ? 'เลือก POT No. ก่อน' : '';
+    // Shipment and POT are optional; each one that is filled in narrows the list.
+    const hint = branch ? '' : 'กรอกรหัสสาขาในหมวด 02 ก่อน';
     return { stage, branch, shipment, po, hint };
   }
 

@@ -254,13 +254,13 @@ def find_report_store(branch):
 
 
 def report_choices(stage, branch, shipment, po, query):
-    if not branch or (stage != 'shipment' and not shipment) or (stage == 'item' and not po):
+    if not branch or (stage == 'item' and not (shipment or po)):
         return []
     store = find_report_store(branch)
     rows = WmosReportRow.objects.filter(store=store.number if store else store_number(branch))
-    if stage != 'shipment':
+    if stage != 'shipment' and shipment:
         rows = rows.filter(shipment=shipment)
-    if stage == 'item':
+    if stage == 'item' and po:
         rows = rows.filter(po=po)
     column, field = {
         'shipment': ('shipment', 'shipment_no'),

@@ -105,7 +105,6 @@
     'ข้อมูลที่คุณกรอกยังคงอยู่ในหน้านี้ เปิดฉบับล่าสุดในแท็บใหม่เพื่อเปรียบเทียบและนำข้อมูลที่ต้องการไปบันทึก': 'Your entries are still on this page. Open the latest version in a new tab to compare and carry over your changes.',
     'เปิดข้อมูลล่าสุด': 'Open latest version', 'สถานะเอกสาร': 'Document status',
     'ข้อมูลแนะนำ': 'Suggestions', 'กรอกรหัสสาขาในหมวด 02 ก่อน': 'Enter the branch code in section 02 first',
-    'เลือก Shipment ID ก่อน': 'Select the shipment ID first', 'เลือก POT No. ก่อน': 'Select the POT number first',
     'กำลังค้นหาข้อมูล…': 'Searching…', 'เลือกเพื่อเติมข้อมูลที่สัมพันธ์กัน · ↑ ↓ และ Enter หรือคลิก': 'Select a suggestion to fill related fields · Use ↑ ↓ and Enter or click',
     'ไม่พบรายการใน WMoS ตามข้อมูลที่เลือก': 'No WMoS records match your selection',
     'ไม่พบข้อมูลแนะนำ กรอกข้อมูลเองได้': 'No suggestions found. Enter the details manually.',

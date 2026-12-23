@@ -22,6 +22,12 @@ class ClaimFormLayoutTests(TestCase):
         response = self.client.get(reverse('claim_new'))
         self.assertContains(response, '<option value="CDC Dry">CDC Dry 890</option>', html=True)
 
+    def test_shipment_and_pot_are_not_marked_as_required(self):
+        response = self.client.get(reverse('claim_new'))
+        for name in ('shipment_no', 'po_no'):
+            self.assertContains(response, f'<div class="field item-field-{name}">')
+        self.assertContains(response, '<div class="field item-field-item_code field-required">')
+
     def test_item_quantity_label(self):
         response = self.client.get(reverse('claim_new'))
         self.assertEqual(str(response.context['items'].forms[0]['st_claim'].label), 'ST QTY')

@@ -156,7 +156,10 @@ class WmosReportTests(TestCase):
 
         self.assertEqual(choices('shipment', 'shipment_no'), ['890159068', '890159099'])
         self.assertEqual(choices('pot', 'po_no', shipment='890159068'), ['7000141686', '7000141687'])
-        self.assertEqual(choices('item', 'item_code', shipment='890159068'), [])
+        self.assertEqual(choices('item', 'item_code'), [])
+        self.assertEqual(choices('item', 'item_code', shipment='890159068'), ['919757', '919758', '919759'])
+        self.assertEqual(choices('item', 'item_code', po='7000141688'), ['919760'])
+        self.assertEqual(choices('pot', 'po_no'), ['7000141686', '7000141687', '7000141688'])
         scope = {'shipment': '890159068', 'po': '7000141686'}
         self.assertEqual(choices('item', 'item_code', **scope), ['919757', '919758'])
         self.assertEqual(choices('item', 'item_code', **scope, q='919758'), ['919758'])
